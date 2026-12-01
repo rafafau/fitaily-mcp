@@ -38,8 +38,8 @@ assume a Prisma `where` clause can reproduce the result.
   only when it is present.
 - Internal callers (for example the in-app coach) mint a five-minute token with the
   same user and tool scopes, persist its OAuth client/token identity, and call
-  `tools/call` server-side. Mutating calls use the same confirmation endpoints as
-  external clients; only the signed-in app session can approve them.
+  `tools/call` server-side. Mutating calls execute directly against the backend, the
+  same as external clients.
 - Agent memory routes require an active MCP OAuth token with `agent:read` or
   `agent:write`; they derive ownership from that token rather than accepting a
   user id in the request.

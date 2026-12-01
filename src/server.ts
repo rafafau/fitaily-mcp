@@ -40,7 +40,6 @@ import { registerAnalyticsTools } from "./tools/analytics.js";
 import { registerDashboardTools } from "./tools/dashboards.js";
 import { registerAgentMemoryTools } from "./tools/agent-memory.js";
 import { registerPrompts } from "./prompts/starters.js";
-import { withWriteConfirmation } from "./security/write-confirmation.js";
 
 type AuthedRequest = Request & { mcpAuth?: McpAuth; accessToken?: string };
 
@@ -166,23 +165,22 @@ app.post("/mcp", mcpLimiter, authenticate, mcpUserLimiter, express.json({ limit:
       },
       { capabilities: { tools: {}, prompts: {} }, instructions: SERVER_INSTRUCTIONS },
     );
-    const securedServer = withWriteConfirmation(server, accessToken);
-    registerNutritionTools(securedServer, auth, accessToken);
-    registerFoodTools(securedServer, auth, accessToken);
-    registerWaterTools(securedServer, auth, accessToken);
-    registerTrainingTools(securedServer, auth, accessToken);
-    registerProgressTools(securedServer, auth, accessToken);
-    registerRecipeTools(securedServer, auth, accessToken);
-    registerDietPlanTools(securedServer, auth, accessToken);
-    registerProfileTools(securedServer, auth, accessToken);
-    registerStatsTools(securedServer, auth, accessToken);
-    registerStrengthStatsTools(securedServer, auth, accessToken);
-    registerPantryTools(securedServer, auth, accessToken);
-    registerExerciseTools(securedServer, auth, accessToken);
-    registerProductTools(securedServer, auth, accessToken);
-    registerAnalyticsTools(securedServer, auth, accessToken);
-    registerDashboardTools(securedServer, auth, accessToken);
-    registerAgentMemoryTools(securedServer, auth, accessToken);
+    registerNutritionTools(server, auth, accessToken);
+    registerFoodTools(server, auth, accessToken);
+    registerWaterTools(server, auth, accessToken);
+    registerTrainingTools(server, auth, accessToken);
+    registerProgressTools(server, auth, accessToken);
+    registerRecipeTools(server, auth, accessToken);
+    registerDietPlanTools(server, auth, accessToken);
+    registerProfileTools(server, auth, accessToken);
+    registerStatsTools(server, auth, accessToken);
+    registerStrengthStatsTools(server, auth, accessToken);
+    registerPantryTools(server, auth, accessToken);
+    registerExerciseTools(server, auth, accessToken);
+    registerProductTools(server, auth, accessToken);
+    registerAnalyticsTools(server, auth, accessToken);
+    registerDashboardTools(server, auth, accessToken);
+    registerAgentMemoryTools(server, auth, accessToken);
     registerPrompts(server);
     const transport = new NodeStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     await server.connect(transport);

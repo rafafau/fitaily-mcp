@@ -171,12 +171,6 @@ describe("POST /mcp auth", () => {
     }
     const writes = tools.filter((tool: any) => tool.annotations?.readOnlyHint === false);
     expect(writes.length).toBeGreaterThan(0);
-    for (const tool of writes) {
-      expect(tool.inputSchema.properties.confirmationId, tool.name).toMatchObject({
-        type: "string",
-      });
-      expect(tool.inputSchema.required ?? [], tool.name).not.toContain("confirmationId");
-    }
     expect(tools.map((tool: { name: string }) => tool.name)).toEqual(
       expect.arrayContaining(["list_agent_memory", "save_agent_memory", "delete_agent_memory"]),
     );
@@ -228,7 +222,7 @@ describe("tools over the wire", () => {
     expect(JSON.parse(body.result.content[0].text)).toEqual(body.result.structuredContent);
   });
 
-  it("requires server approval before a mutating tool reaches the backend", async () => {
+  it("executes a mutating tool directly against the backend", async () => {
     const requests: Array<{ url: string; method: string; body: any }> = [];
     vi.stubGlobal(
       "fetch",
@@ -239,25 +233,6 @@ describe("tools over the wire", () => {
           body: init?.body ? JSON.parse(init.body) : undefined,
         };
         requests.push(requestData);
-        if (requestData.url.endsWith("/mcp/confirmations")) {
-          return new Response(
-            JSON.stringify({
-              success: true,
-              data: {
-                id: "confirmation-1",
-                approvalUrl: "https://fitaily.com/mcp/confirmations/confirmation-1",
-                expiresAt: "2026-11-30T17:20:00.000Z",
-              },
-            }),
-            { status: 201, headers: { "content-type": "application/json" } },
-          );
-        }
-        if (requestData.url.endsWith("/mcp/confirmations/confirmation-1/consume")) {
-          return new Response(JSON.stringify({ success: true, data: { consumed: true } }), {
-            status: 200,
-            headers: { "content-type": "application/json" },
-          });
-        }
         if (requestData.url.endsWith("/dashboards")) {
           return new Response(JSON.stringify({ success: true, data: { id: "dashboard-1" } }), {
             status: 201,
@@ -287,7 +262,7 @@ describe("tools over the wire", () => {
       ],
     };
 
-    const pending = await request(app)
+    const executed = await request(app)
       .post("/mcp")
       .set("Authorization", authorization)
       .set("Accept", "application/json, text/event-stream")
@@ -301,39 +276,8 @@ describe("tools over the wire", () => {
         },
       })
       .expect(200);
-    const pendingResult = parseRpc(pending).result.structuredContent;
-    expect(pendingResult).toMatchObject({
-      status: "confirmation_required",
-      confirmationId: "confirmation-1",
-      approvalUrl: "https://fitaily.com/mcp/confirmations/confirmation-1",
-    });
-    expect(requests.map((call) => call.url)).toEqual([expect.stringContaining("/mcp/confirmations")]);
-
-    const executed = await request(app)
-      .post("/mcp")
-      .set("Authorization", authorization)
-      .set("Accept", "application/json, text/event-stream")
-      .send({
-        jsonrpc: "2.0",
-        id: 9,
-        method: "tools/call",
-        params: {
-          name: "create_dashboard",
-          arguments: {
-            name: "Weekly",
-            config,
-            confirmationId: "confirmation-1",
-            clientRequestId: "req-1",
-          },
-        },
-      })
-      .expect(200);
 
     expect(parseRpc(executed).result.structuredContent).toEqual({ id: "dashboard-1" });
-    expect(requests.map((call) => call.url)).toEqual([
-      expect.stringContaining("/mcp/confirmations"),
-      expect.stringContaining("/mcp/confirmations/confirmation-1/consume"),
-      expect.stringContaining("/dashboards"),
-    ]);
+    expect(requests.map((call) => call.url)).toEqual([expect.stringContaining("/dashboards")]);
   });
 });

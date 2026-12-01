@@ -6,10 +6,8 @@ All 83 tools exposed by Fitaily MCP, grouped the same way as the source in
 this file.
 
 **Kind** — `read` never mutates data; `write` creates or updates; `destructive`
-deletes or replaces existing data. Every write tool is guarded by server-side,
-two-step confirmation: the first call returns `confirmation_required` without
-running the handler; after the user approves the exact payload in Fitaily, retry
-the same call with the returned `confirmationId`.
+deletes or replaces existing data. Every write tool is confirmed in the chat: the
+assistant shows the exact operation and waits for the user's approval before calling it.
 
 **Scopes** — `nutrition:*` covers meals, water, foods, recipes, diet plans,
 pantry and profile; `training:*` covers activities, workout templates, the
@@ -27,13 +25,10 @@ covers private dashboard access.
   pagination fields instead of asking for hundreds of rows.
 - Write tools return the created/updated id so a follow-up call does not have
   to guess.
-- `confirmationId` is added as an optional input parameter to every mutating
-  tool. It is bound to the exact user, OAuth client, tool and payload, expires
-  after five minutes, and can be consumed only once.
 - Agent memory has two categories: `preference` and `context`. Saving the same
   key updates its value; users can list and delete their entries. Only the
-  authenticated owner can access them, and write operations use the same
-  approval gate as other mutations.
+  authenticated owner can access them, and write operations are confirmed in the
+  chat like other mutations.
 - Every result is a JSON object returned twice: as `content[0].text` (the wire
   format for text-only clients) and as `structuredContent` for clients that
   parse tool output. All tools share one `outputSchema` (`type: object`)

@@ -5,7 +5,7 @@ export const SERVER_VERSION = "0.3.0";
 export const SERVER_TITLE = "Fitaily";
 export const SERVER_DESCRIPTION = "Log meals, plan nutrition, and review training from your Fitaily account.";
 export const SERVER_INSTRUCTIONS =
-  "Fitaily gives access to the user’s own nutrition, training, body-progress, analytics, and dashboard data. Start with get_dashboard_summary for an overview or get_today_nutrition for one day. Call get_profile before giving calorie or macro advice. Never invent food IDs, exercise IDs, or macros: use search_foods and search_exercises. Every write tool is server-gated: its first call returns an approval link and one-time confirmationId. Show the exact operation, ask the user to approve it in Fitaily, then retry the same tool with that confirmationId. Never change the operation payload after approval. This is logging and information, not medical advice. Reply in the user’s language.";
+  "Fitaily gives access to the user’s own nutrition, training, body-progress, analytics, and dashboard data. Start with get_dashboard_summary for an overview or get_today_nutrition for one day. Call get_profile before giving calorie or macro advice. Never invent food IDs, exercise IDs, or macros: use search_foods and search_exercises. Before any write tool (logging a meal, water or activity, editing goals, creating or deleting recipes, dashboards and so on), first confirm the exact operation with the user in the chat and call the tool only after they agree. This is logging and information, not medical advice. Reply in the user’s language.";
 export const WEBSITE_URL = "https://fitaily.com/mcp";
 export const SERVER_ICONS: Icon[] = [
   {

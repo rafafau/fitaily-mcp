@@ -172,17 +172,16 @@ The server pins `HS256`, checks `aud`, and verifies `iss` when the claim is pres
 | `dashboards:read` | list and read the user's private dashboards and widget data                                                               |
 | `dashboards:write` | create, update and delete the user's private dashboards                                                                  |
 | `agent:read`      | list the user's saved agent preferences and context                                                                       |
-| `agent:write`     | save/update/delete agent-memory entries (server confirmation required)                                                   |
+| `agent:write`     | save/update/delete agent-memory entries                                                                                   |
 
 A `401` response carries `WWW-Authenticate: Bearer resource_metadata="…"` so clients can
 find the authorization server. Missing scopes return `403 Missing scope: <scope>`.
 
-**Writes use server-enforced two-step approval.** The first call creates a pending
-confirmation and does not run the tool handler. The user reviews the exact operation at
-the returned `approvalUrl` while signed in to Fitaily. The assistant must then retry the
-same tool with the unchanged payload and returned `confirmationId`; the backend checks
-the user, OAuth client, scope, payload hash, expiry and one-time use before the handler
-runs. Confirmations expire after five minutes. See the [agents and confirmations guide](https://fitaily.com/docs/agents/en).
+**Writes are confirmed in the chat.** Before any mutating call the assistant shows the
+exact operation (tool and values) and waits for the user's approval in the conversation;
+only then does it call the tool, which runs the handler immediately. The write scopes
+(`nutrition:write`, `training:write`, `progress:write`, `dashboards:write`, `agent:write`)
+are still required at sign-in. See the [agents and confirmations guide](https://fitaily.com/docs/agents/en).
 
 ## Tools
 
