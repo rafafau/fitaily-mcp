@@ -15,6 +15,9 @@ import { registerStrengthStatsTools } from "../src/tools/strengthStats.js";
 import { registerPantryTools } from "../src/tools/pantry.js";
 import { registerExerciseTools } from "../src/tools/exercises.js";
 import { registerProductTools } from "../src/tools/products.js";
+import { registerAnalyticsTools } from "../src/tools/analytics.js";
+import { registerDashboardTools } from "../src/tools/dashboards.js";
+import { registerAgentMemoryTools } from "../src/tools/agent-memory.js";
 import { STARTER_PROMPTS } from "../src/prompts/starters.js";
 
 const SECRET = "test-secret";
@@ -32,6 +35,9 @@ type Handler = (input: any) => Promise<any>;
 const handlers = new Map<string, Handler>();
 type ToolDefinition = {
   title?: string;
+  inputSchema?: {
+    safeParse: (input: unknown) => { success: boolean };
+  };
   annotations?: {
     readOnlyHint?: unknown;
     destructiveHint?: unknown;
@@ -48,7 +54,7 @@ class FakeServer {
 }
 
 function wire(
-  scopes = "nutrition:read nutrition:write training:read training:write progress:read progress:write",
+  scopes = "nutrition:read nutrition:write training:read training:write progress:read progress:write analytics:read dashboards:read dashboards:write agent:read agent:write",
 ): void {
   handlers.clear();
   definitions.clear();
@@ -67,12 +73,15 @@ function wire(
   registerPantryTools(srv, auth, "tok");
   registerExerciseTools(srv, auth, "tok");
   registerProductTools(srv, auth, "tok");
+  registerAnalyticsTools(srv, auth, "tok");
+  registerDashboardTools(srv, auth, "tok");
+  registerAgentMemoryTools(srv, auth, "tok");
 }
 
 describe("tool and starter prompt metadata", () => {
   it("gives all tools a title and explicit behavior annotations", () => {
     wire();
-    expect(definitions.size).toBe(70);
+    expect(definitions.size).toBe(83);
     for (const [name, definition] of definitions) {
       expect(definition.title?.trim(), name).toBeTruthy();
       expect(definition.annotations, name).toBeDefined();
@@ -81,6 +90,42 @@ describe("tool and starter prompt metadata", () => {
       expect(typeof definition.annotations?.openWorldHint, name).toBe("boolean");
       expect(definition.annotations?.openWorldHint, name).toBe(false);
     }
+  });
+
+  it("requires dashboard idempotency and optimistic concurrency inputs", () => {
+    wire();
+    const createSchema = definitions.get("create_dashboard")?.inputSchema;
+    const updateSchema = definitions.get("update_dashboard")?.inputSchema;
+    expect(createSchema).toBeDefined();
+    expect(updateSchema).toBeDefined();
+
+    expect(
+      createSchema?.safeParse({
+        name: "Fitness",
+        config: {
+          schemaVersion: 1,
+          title: "Fitness",
+          period: { type: "rolling", days: 30 },
+          layout: { columns: 12 },
+          widgets: [
+            {
+              id: "calories",
+              type: "metric",
+              title: "Calories",
+              metric: "nutrition.calories",
+              columns: 4,
+            },
+          ],
+        },
+      }).success,
+    ).toBe(false);
+    expect(updateSchema?.safeParse({ dashboardId: "dashboard-1" }).success).toBe(false);
+    expect(
+      updateSchema?.safeParse({
+        dashboardId: "dashboard-1",
+        expectedVersion: 2,
+      }).success,
+    ).toBe(true);
   });
 
   it("references only registered tools from its ten starter prompts", () => {
@@ -946,6 +991,57 @@ describe("fridge and shopping list", () => {
   });
 });
 
+describe("agent memory", () => {
+  it("lists only the saved memory response", async () => {
+    wire();
+    stubFetch({
+      "/agent-memory": {
+        success: true,
+        data: {
+          memories: [
+            {
+              id: "memory-1",
+              category: "preference",
+              memoryKey: "food",
+              value: "vegetarian",
+            },
+          ],
+        },
+      },
+    });
+
+    const result = await handlers.get("list_agent_memory")!({});
+    expect(calls[0].method).toBe("GET");
+    expect(result.content[0].text).toContain("vegetarian");
+  });
+
+  it("writes and deletes memory through the scoped API", async () => {
+    wire();
+    stubFetch({
+      "/agent-memory": { success: true, data: { id: "memory-1" } },
+      "/agent-memory/memory-1": {
+        success: true,
+        data: { deleted: true },
+      },
+    });
+
+    await handlers.get("save_agent_memory")!({
+      category: "preference",
+      memoryKey: "food",
+      value: "vegetarian",
+    });
+    await handlers.get("delete_agent_memory")!({ id: "memory-1" });
+
+    expect(calls.map(({ method }) => method)).toEqual(["POST", "DELETE"]);
+    expect(calls[0].body).toMatchObject({
+      category: "preference",
+      memoryKey: "food",
+      value: "vegetarian",
+    });
+    expect(calls[1].url).toContain("/agent-memory/memory-1");
+  });
+});
+
 describe("tool registry", () => {
   it("registers every advertised tool exactly once", () => {
     wire();
@@ -971,6 +1067,9 @@ describe("tool registry", () => {
       "get_muscle_activation",
       "get_fridge",
       "get_shopping_list",
+      "list_agent_memory",
+      "save_agent_memory",
+      "delete_agent_memory",
     ]) {
       expect(names).toContain(name);
     }

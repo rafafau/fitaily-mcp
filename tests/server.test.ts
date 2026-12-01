@@ -52,6 +52,7 @@ describe("service endpoints", () => {
     expect(res.body.resource).toBe(RESOURCE);
     expect(res.body.authorization_servers).toEqual(["https://issuer.example.com"]);
     expect(res.body.scopes_supported).toContain("nutrition:write");
+    expect(res.body.scopes_supported).toContain("agent:write");
     expect(res.body.bearer_methods_supported).toEqual(["header"]);
   });
 
@@ -161,13 +162,24 @@ describe("POST /mcp auth", () => {
       .send({ jsonrpc: "2.0", id: 3, method: "tools/list", params: {} })
       .expect(200);
     const tools = parseRpc(res).result.tools;
-    expect(tools).toHaveLength(70);
+    expect(tools).toHaveLength(83);
     for (const tool of tools) {
       expect(tool.title).toBeTruthy();
       expect(typeof tool.annotations?.readOnlyHint).toBe("boolean");
       expect(typeof tool.annotations?.destructiveHint).toBe("boolean");
       expect(typeof tool.annotations?.openWorldHint).toBe("boolean");
     }
+    const writes = tools.filter((tool: any) => tool.annotations?.readOnlyHint === false);
+    expect(writes.length).toBeGreaterThan(0);
+    for (const tool of writes) {
+      expect(tool.inputSchema.properties.confirmationId, tool.name).toMatchObject({
+        type: "string",
+      });
+      expect(tool.inputSchema.required ?? [], tool.name).not.toContain("confirmationId");
+    }
+    expect(tools.map((tool: { name: string }) => tool.name)).toEqual(
+      expect.arrayContaining(["list_agent_memory", "save_agent_memory", "delete_agent_memory"]),
+    );
   });
 });
 
@@ -182,7 +194,7 @@ describe("tools over the wire", () => {
       .send({ jsonrpc: "2.0", id: 2, method: "tools/list" })
       .expect(200);
     const body = parseRpc(res);
-    expect(body.result.tools).toHaveLength(70);
+    expect(body.result.tools).toHaveLength(83);
     for (const tool of body.result.tools) {
       expect(tool.outputSchema, tool.name).toMatchObject({ type: "object" });
     }
@@ -214,5 +226,114 @@ describe("tools over the wire", () => {
     expect(body.result.isError).not.toBe(true);
     expect(body.result.structuredContent).toEqual({ dailyCaloriesGoal: 2200, proteinGoal: 150 });
     expect(JSON.parse(body.result.content[0].text)).toEqual(body.result.structuredContent);
+  });
+
+  it("requires server approval before a mutating tool reaches the backend", async () => {
+    const requests: Array<{ url: string; method: string; body: any }> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: URL, init: any) => {
+        const requestData = {
+          url: String(url),
+          method: init?.method ?? "GET",
+          body: init?.body ? JSON.parse(init.body) : undefined,
+        };
+        requests.push(requestData);
+        if (requestData.url.endsWith("/mcp/confirmations")) {
+          return new Response(
+            JSON.stringify({
+              success: true,
+              data: {
+                id: "confirmation-1",
+                approvalUrl: "https://fitaily.com/mcp/confirmations/confirmation-1",
+                expiresAt: "2026-11-30T17:20:00.000Z",
+              },
+            }),
+            { status: 201, headers: { "content-type": "application/json" } },
+          );
+        }
+        if (requestData.url.endsWith("/mcp/confirmations/confirmation-1/consume")) {
+          return new Response(JSON.stringify({ success: true, data: { consumed: true } }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        if (requestData.url.endsWith("/dashboards")) {
+          return new Response(JSON.stringify({ success: true, data: { id: "dashboard-1" } }), {
+            status: 201,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        throw new Error(`Unexpected backend request: ${requestData.url}`);
+      }),
+    );
+
+    const authorization = bearer({
+      scope: "dashboards:read dashboards:write",
+    });
+    const config = {
+      schemaVersion: 1,
+      title: "Weekly",
+      period: { type: "rolling", days: 30 },
+      layout: { columns: 12 },
+      widgets: [
+        {
+          id: "weight",
+          type: "line_chart",
+          title: "Weight",
+          metric: "body.weight",
+          columns: 12,
+        },
+      ],
+    };
+
+    const pending = await request(app)
+      .post("/mcp")
+      .set("Authorization", authorization)
+      .set("Accept", "application/json, text/event-stream")
+      .send({
+        jsonrpc: "2.0",
+        id: 8,
+        method: "tools/call",
+        params: {
+          name: "create_dashboard",
+          arguments: { name: "Weekly", config, clientRequestId: "req-1" },
+        },
+      })
+      .expect(200);
+    const pendingResult = parseRpc(pending).result.structuredContent;
+    expect(pendingResult).toMatchObject({
+      status: "confirmation_required",
+      confirmationId: "confirmation-1",
+      approvalUrl: "https://fitaily.com/mcp/confirmations/confirmation-1",
+    });
+    expect(requests.map((call) => call.url)).toEqual([expect.stringContaining("/mcp/confirmations")]);
+
+    const executed = await request(app)
+      .post("/mcp")
+      .set("Authorization", authorization)
+      .set("Accept", "application/json, text/event-stream")
+      .send({
+        jsonrpc: "2.0",
+        id: 9,
+        method: "tools/call",
+        params: {
+          name: "create_dashboard",
+          arguments: {
+            name: "Weekly",
+            config,
+            confirmationId: "confirmation-1",
+            clientRequestId: "req-1",
+          },
+        },
+      })
+      .expect(200);
+
+    expect(parseRpc(executed).result.structuredContent).toEqual({ id: "dashboard-1" });
+    expect(requests.map((call) => call.url)).toEqual([
+      expect.stringContaining("/mcp/confirmations"),
+      expect.stringContaining("/mcp/confirmations/confirmation-1/consume"),
+      expect.stringContaining("/dashboards"),
+    ]);
   });
 });

@@ -5,7 +5,7 @@
 [![Node](https://img.shields.io/badge/node-%3E%3D24-brightgreen.svg)](package.json)
 
 Remote [Model Context Protocol](https://modelcontextprotocol.io) server that exposes the
-Fitaily nutrition, training and progress API as **70 tools** over Streamable HTTP.
+Fitaily nutrition, training, progress, dashboard and agent-memory APIs as **83 tools** over Streamable HTTP.
 
 ## Connect in 30 seconds
 
@@ -23,7 +23,7 @@ Custom MCP servers are currently available on ChatGPT Business and Enterprise/Ed
 - “Find a Fitaily food entry for this meal and prepare it for my log.”
 - “Summarize my training and body progress this week.”
 
-Fitaily offers read-only or read-and-write access during sign-in. For a write, ask the assistant to show the proposed change and wait for your explicit confirmation before saving. See the [Fitaily MCP guide](https://fitaily.com/mcp), [privacy policy](https://fitaily.com/privacy-policy), and [terms of service](https://fitaily.com/terms-of-service). Support: [info@fitaily.com](mailto:info@fitaily.com).
+Fitaily offers read-only or read-and-write access during sign-in. Every write is blocked until you review and approve the exact operation on Fitaily; then the assistant retries it once. See the [Fitaily MCP guide](https://fitaily.com/mcp), [privacy policy](https://fitaily.com/privacy-policy), and [terms of service](https://fitaily.com/terms-of-service). Support: [info@fitaily.com](mailto:info@fitaily.com).
 
 ---
 
@@ -40,7 +40,8 @@ Fitaily offers read-only or read-and-write access during sign-in. For a write, a
 - **OAuth 2.1 (PKCE).** The Fitaily backend is the authorization server; this process only
   verifies HS256 access tokens (audience, scopes, expiry).
 - **Scoped access.** Every tool checks a `*:read` or `*:write` scope before calling the
-  backend; writes are annotated as `write`/`destructive` so clients can ask first.
+  backend; writes are annotated as `write`/`destructive` and blocked until the user
+  approves the exact operation in Fitaily.
 - **Thin.** Backend failures are classified as unauthorized (`401`/`403`) or
   unreachable/error (`502`) and returned as short tool errors; response bodies are never
   forwarded to the model.
@@ -167,14 +168,21 @@ The server pins `HS256`, checks `aud`, and verifies `iss` when the claim is pres
 | `training:write`  | `log_activity`, workout template create/update/delete                                                                    |
 | `progress:read`   | measurements, goals, aggregates, trends, forecasts                                                                       |
 | `progress:write`  | add/update measurements and goals                                                                                        |
+| `analytics:read`  | metric registry, trends, comparisons and correlations                                                                    |
+| `dashboards:read` | list and read the user's private dashboards and widget data                                                               |
+| `dashboards:write` | create, update and delete the user's private dashboards                                                                  |
+| `agent:read`      | list the user's saved agent preferences and context                                                                       |
+| `agent:write`     | save/update/delete agent-memory entries (server confirmation required)                                                   |
 
 A `401` response carries `WWW-Authenticate: Bearer resource_metadata="…"` so clients can
 find the authorization server. Missing scopes return `403 Missing scope: <scope>`.
 
-**Write confirmation is a client responsibility.** The server marks mutating tools with
-`readOnlyHint: false` and deletions with `destructiveHint: true`, but it cannot block a call
-the model already decided to make. The bundled [skills](skills/) encode the
-“show a summary → wait for yes → call the tool” workflow.
+**Writes use server-enforced two-step approval.** The first call creates a pending
+confirmation and does not run the tool handler. The user reviews the exact operation at
+the returned `approvalUrl` while signed in to Fitaily. The assistant must then retry the
+same tool with the unchanged payload and returned `confirmationId`; the backend checks
+the user, OAuth client, scope, payload hash, expiry and one-time use before the handler
+runs. Confirmations expire after five minutes. See the [agents and confirmations guide](https://fitaily.com/docs/agents/en).
 
 ## Tools
 
@@ -194,6 +202,9 @@ Full reference with scopes and read/write/destructive labels: **[docs/tools.md](
 | Stats             | 7     | nutrition/activity/measurement aggregates, history, trend, forecast    |
 | Profile           | 3     | profile, coach plan, dashboard summary                                 |
 | Fridge & shopping | 6     | fridge items, shopping list                                            |
+| Analytics         | 5     | metric registry, trends, comparisons, correlations                     |
+| Dashboards        | 5     | private dashboard CRUD and widget data                                 |
+| Agent memory      | 3     | list, upsert and delete saved preferences/context                      |
 
 ## Architecture
 
@@ -208,6 +219,9 @@ client ──OAuth token──▶ POST /mcp
 
 - One server/transport per request: safe to run multiple replicas, no sticky sessions.
 - No database, no queue, no disk writes; rate-limit counters live in process memory.
+- Pending write payloads are stored by the Fitaily backend, not this MCP process, so the
+  user can review the exact operation. The payload is cleared after a decision, use or
+  expiry cleanup; a minimal audit record remains.
 - The backend body is never returned to the model — only a stable status and a generic
   message, so an internal error cannot leak data or HTML.
 - Backend quirks worth knowing before changing tools: [docs/backend-contract.md](docs/backend-contract.md).
@@ -229,7 +243,7 @@ src/
   api/         fetch wrapper for the Fitaily API
   auth/        JWT verification + scope checks
   schemas/     zod input schemas shared by all tools
-  tools/       one file per domain (70 tools)
+  tools/       one file per domain (83 tools)
   config.ts    env parsing
   server.ts    express app, OAuth discovery, /mcp
 tests/         vitest + supertest
@@ -299,7 +313,7 @@ Operational notes:
 
 ## Design decisions
 
-- **Generic `outputSchema`.** Every tool advertises `outputSchema: { type: "object" }` rather than 70
+- **Generic `outputSchema`.** Every tool advertises `outputSchema: { type: "object" }` rather than 80
   per-tool field schemas. Tools return trimmed, purpose-built projections, and the real consumer benefit
   is `structuredContent` mirroring `content[0].text`. A per-tool schema would duplicate projections and
   break when the backend adds fields.

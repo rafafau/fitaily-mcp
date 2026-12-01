@@ -1,19 +1,21 @@
 # Tool reference
 
-All 70 tools exposed by Fitaily MCP, grouped the same way as the source in
+All 83 tools exposed by Fitaily MCP, grouped the same way as the source in
 `src/tools/`. The table is the single source of truth for tool names: the
 `docs/tools.md` test fails when a tool is added or renamed without updating
 this file.
 
 **Kind** — `read` never mutates data; `write` creates or updates; `destructive`
-deletes or replaces existing data. Every write tool asks the model to confirm
-with the user first; the server cannot enforce that, so the client and the
-skill instructions carry the responsibility.
+deletes or replaces existing data. Every write tool is guarded by server-side,
+two-step confirmation: the first call returns `confirmation_required` without
+running the handler; after the user approves the exact payload in Fitaily, retry
+the same call with the returned `confirmationId`.
 
 **Scopes** — `nutrition:*` covers meals, water, foods, recipes, diet plans,
 pantry and profile; `training:*` covers activities, workout templates, the
 exercise catalog and strength stats; `progress:*` covers measurements, goals,
-aggregates and forecasts.
+aggregates and forecasts; `analytics:read` covers analytics; `dashboards:*`
+covers private dashboard access.
 
 ## Conventions
 
@@ -25,6 +27,13 @@ aggregates and forecasts.
   pagination fields instead of asking for hundreds of rows.
 - Write tools return the created/updated id so a follow-up call does not have
   to guess.
+- `confirmationId` is added as an optional input parameter to every mutating
+  tool. It is bound to the exact user, OAuth client, tool and payload, expires
+  after five minutes, and can be consumed only once.
+- Agent memory has two categories: `preference` and `context`. Saving the same
+  key updates its value; users can list and delete their entries. Only the
+  authenticated owner can access them, and write operations use the same
+  approval gate as other mutations.
 - Every result is a JSON object returned twice: as `content[0].text` (the wire
   format for text-only clients) and as `structuredContent` for clients that
   parse tool output. All tools share one `outputSchema` (`type: object`)
@@ -162,3 +171,31 @@ aggregates and forecasts.
 | `get_shopping_list` | The current shopping list with item names, quantities, categories and completion state. | `nutrition:read` | read |
 | `add_shopping_item` | WRITE: add one item to the shopping list (creates the list when missing). Confirm with the user first. | `nutrition:write` | write |
 | `update_shopping_item` | WRITE: tick an item off (isCompleted=true) or edit its name/quantity. Confirm with the user first. | `nutrition:write` | write |
+
+## Analytics
+
+| Tool | What it does | Scope | Kind |
+|---|---|---|---|
+| `get_available_metrics` | Lists available analytics metric IDs, units and supported aggregations. | `analytics:read` | read |
+| `get_available_dimensions` | Lists supported time dimensions. | `analytics:read` | read |
+| `get_metric_analytics` | Returns a metric series, date range and freshness metadata. | `analytics:read` | read |
+| `compare_periods` | Compares a metric across two inclusive date ranges. | `analytics:read` | read |
+| `get_correlations` | Returns Pearson correlation over paired observations. It does not imply causation. | `analytics:read` | read |
+
+## Dashboards
+
+| Tool | What it does | Scope | Kind |
+|---|---|---|---|
+| `create_dashboard` | WRITE: creates a private versioned dashboard configuration. Requires `clientRequestId` (1–128 chars); reuse it for retries, and reusing it with different content returns a conflict. | `dashboards:write` | write |
+| `get_dashboard` | Returns a dashboard configuration and resolved widget data. | `dashboards:read` | read |
+| `list_dashboards` | Lists dashboards owned by the authenticated user. | `dashboards:read` | read |
+| `update_dashboard` | WRITE: updates a dashboard and requires `expectedVersion`; stale versions return a conflict instead of overwriting newer edits. | `dashboards:write` | write |
+| `delete_dashboard` | DESTRUCTIVE: permanently deletes a dashboard after user confirmation. | `dashboards:write` | destructive |
+
+## Agent memory
+
+| Tool | What it does | Scope | Kind |
+|---|---|---|---|
+| `list_agent_memory` | Lists the authenticated user's saved preferences and context. | `agent:read` | read |
+| `save_agent_memory` | WRITE: save or update a preference/context only when the user explicitly asks. Values are limited to 500 characters. | `agent:write` | write |
+| `delete_agent_memory` | DESTRUCTIVE: permanently deletes one saved memory item by id after user confirmation. | `agent:write` | destructive |

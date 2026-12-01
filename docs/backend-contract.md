@@ -36,6 +36,26 @@ assume a Prisma `where` clause can reproduce the result.
 - Tokens carry `userId`, `client_id`, `scope`, `aud` and `jti`, and expire after
   15 minutes. They do **not** carry `iss` yet; the MCP server verifies `iss`
   only when it is present.
-- Internal callers (for example the in-app coach) mint a short-lived read-only token
-  (`nutrition:read training:read progress:read`) and call `tools/call` server-side. Writes
-  stay external-only.
+- Internal callers (for example the in-app coach) mint a five-minute token with the
+  same user and tool scopes, persist its OAuth client/token identity, and call
+  `tools/call` server-side. Mutating calls use the same confirmation endpoints as
+  external clients; only the signed-in app session can approve them.
+- Agent memory routes require an active MCP OAuth token with `agent:read` or
+  `agent:write`; they derive ownership from that token rather than accepting a
+  user id in the request.
+
+## Dashboards and analytics
+
+- Dashboard configuration is validated by the backend (`schemaVersion: 1`,
+  registered metrics only, 1–20 widgets, 32 KB maximum). The MVP widget types
+  are `metric`, `line_chart` and `bar_chart`; do not send executable markup or
+  calculate analytics in an MCP tool.
+- `POST /dashboards` requires a `clientRequestId` (1–128 characters). Reuse
+  the same key and payload on retries; the backend returns the existing
+  dashboard for an identical retry and a conflict if the key is reused with
+  different content.
+- `PUT /dashboards/:id` requires the current `expectedVersion`. Updates use a
+  conditional version write, so concurrent edits fail with a conflict instead
+  of overwriting newer data.
+- Analytics and correlations are computed by the backend shared with the web
+  renderer. Dashboard data includes `fetchedAt` and the resolved date range.
