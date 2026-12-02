@@ -12,6 +12,7 @@ import {
   SERVER_TITLE,
   SERVER_VERSION,
   WEBSITE_URL,
+  OAUTH_SCOPES,
   accessLogEnabled,
   bodyLimit,
   corsOrigin,
@@ -66,27 +67,13 @@ app.get("/health", (_req, res) => {
   res.json({ success: true, service: SERVER_NAME, version: SERVER_VERSION, timestamp: new Date().toISOString() });
 });
 
-const SCOPES = [
-  "nutrition:read",
-  "training:read",
-  "progress:read",
-  "nutrition:write",
-  "training:write",
-  "progress:write",
-  "analytics:read",
-  "dashboards:read",
-  "dashboards:write",
-  "agent:read",
-  "agent:write",
-];
-
 /** RFC 9728 Protected Resource Metadata — tells ChatGPT/Claude where the AS is. */
 function protectedResourceMetadata(_req: Request, res: Response): void {
   res.json({
     resource: mcpResourceUrl(),
     authorization_servers: [oauthIssuer()],
     bearer_methods_supported: ["header"],
-    scopes_supported: SCOPES,
+    scopes_supported: OAUTH_SCOPES,
   });
 }
 
@@ -109,7 +96,7 @@ app.get("/.well-known/oauth-authorization-server", (_req, res) => {
     response_types_supported: ["code"],
     grant_types_supported: ["authorization_code", "refresh_token"],
     code_challenge_methods_supported: ["S256"],
-    scopes_supported: SCOPES,
+    scopes_supported: OAUTH_SCOPES,
     token_endpoint_auth_methods_supported: ["none"],
   });
 });

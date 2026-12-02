@@ -138,6 +138,47 @@ During OAuth the client registers itself dynamically, opens the Fitaily consent 
 receives an access token whose `aud` must equal `MCP_RESOURCE_URL`. A mismatch is rejected
 with `403 Token audience mismatch`.
 
+## Install as an Agent Plugin (Perplexity, ChatGPT, Claude, Gemini CLI)
+
+The repository ships a portable [Agent Plugins 1.0.0](https://agent-plugins.org/specification)
+package that bundles the MCP connection and the Fitaily skills:
+
+```bash
+pnpm build:agent-plugin   # -> dist/fitaily-agent-plugin.zip
+```
+
+The ZIP contains only distribution files — `plugin.json`, `mcp.json`, `skills/<name>/SKILL.md`
+and `assets/` — never server source, tests, `.env` or tokens. The build validates both
+manifests against the 1.0.0 schemas and enforces the Perplexity limits (≤ 32 skills,
+≤ 1000 files, ≤ 20 MB unpacked).
+
+**Perplexity / ChatGPT / Claude / Gemini CLI**: import `dist/fitaily-agent-plugin.zip`
+(or the GitHub repo) as a plugin/connector. The package declares the remote
+`streamable-http` server at `https://mcp.fitaily.com/mcp` with no fixed headers.
+
+**Installing the plugin does not log you in.** After import, connect the Fitaily connector
+and complete the OAuth consent screen once; the client discovers the authorization server
+and registers itself dynamically (DCR). Grant only the scopes you need — reads work with
+`*:read`, writes require `*:write` and an explicit confirmation in the agent.
+
+## Client adapters
+
+There is **one MCP server and one OAuth authorization server**. Clients differ only in
+how they are configured, so per-client setup lives in [`adapters/`](adapters/README.md)
+and is excluded from the plugin ZIP.
+
+| Client | Configuration |
+| --- | --- |
+| Perplexity | Import the Agent Plugins ZIP; OAuth discovery |
+| OpenAI / ChatGPT / Codex | Import the ZIP; OAuth discovery; presentation in `extensions.com.openai` |
+| Claude.ai | Custom connector in the UI |
+| Claude Code | `claude mcp add --transport http` or `.mcp.json` |
+| Gemini CLI | `settings.json` with `httpUrl` + `oauth` |
+| Meta AI | Separate Meta AI Connectors onboarding |
+
+Do not add provider-specific OAuth fields to the portable `mcp.json`; it must keep the
+Agent Plugins 1.0.0 schema. Client secrets never belong in this repository.
+
 ## Configuration
 
 | Variable               | Required         | Default                       | Purpose                                                                                      |

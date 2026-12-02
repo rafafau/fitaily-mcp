@@ -1,0 +1,79 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { describe, expect, it } from "vitest";
+import { OAUTH_SCOPES } from "../src/config.js";
+
+const ROOT = process.cwd();
+const ADAPTERS = join(ROOT, "adapters");
+const MCP_URL = "https://mcp.fitaily.com/mcp";
+const allowedScopes = new Set<string>(OAUTH_SCOPES);
+
+type Json = Record<string, any>;
+
+function readAdapter(rel: string): Json {
+  return JSON.parse(readFileSync(join(ADAPTERS, rel), "utf8")) as Json;
+}
+
+function jsonFiles(dir: string): string[] {
+  return readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".json"))
+    .map((entry) => join(entry.parentPath, entry.name));
+}
+
+function fitailyServer(file: Json): Json {
+  return file.mcpServers.fitaily;
+}
+
+describe("client adapters", () => {
+  it("keeps every adapter JSON valid", () => {
+    const files = jsonFiles(ADAPTERS);
+    expect(files.length).toBeGreaterThanOrEqual(3);
+    for (const file of files) {
+      expect(() => JSON.parse(readFileSync(file, "utf8")), relative(ROOT, file)).not.toThrow();
+    }
+  });
+
+  it("configures Gemini CLI with httpUrl and OAuth, not url/SSE", () => {
+    const server = fitailyServer(readAdapter("gemini/settings.read.json"));
+    expect(server.httpUrl).toBe(MCP_URL);
+    expect(server.url).toBeUndefined();
+    expect(server.oauth.enabled).toBe(true);
+    expect(server.oauth.clientId).toBeUndefined();
+    expect(server.oauth.clientSecret).toBeUndefined();
+  });
+
+  it("requests only known scopes, read-only by default", () => {
+    const read = fitailyServer(readAdapter("gemini/settings.read.json")).oauth.scopes as string[];
+    const write = fitailyServer(readAdapter("gemini/settings.read-write.json")).oauth.scopes as string[];
+    for (const scope of [...read, ...write]) expect(allowedScopes.has(scope), scope).toBe(true);
+    expect(read.some((scope) => scope.endsWith(":write"))).toBe(false);
+    expect(write).toEqual(expect.arrayContaining(["nutrition:write", "training:write"]));
+  });
+
+  it("configures Claude Code with the http transport alias", () => {
+    const server = fitailyServer(readAdapter("claude/claude-code.mcp.json"));
+    expect(server.type).toBe("http");
+    expect(server.url).toBe(MCP_URL);
+    expect(server.headers).toBeUndefined();
+  });
+
+  it("keeps OpenAI presentation out of mcp.json and free of auth secrets", () => {
+    const extension = readAdapter("openai/plugin.extension.json");
+    const openai = extension.extensions["com.openai"];
+    expect(openai.auth).toBeUndefined();
+    expect(openai.interface.websiteURL).toBe("https://fitaily.com/mcp");
+    expect(openai.interface.logo).toBe("./assets/logo.png");
+    expect(JSON.stringify(extension)).not.toMatch(/clientSecret|client_secret|apiKey/i);
+  });
+
+  it("keeps the portable mcp.json free of provider-specific fields", () => {
+    const mcp = JSON.parse(readFileSync(join(ROOT, "mcp.json"), "utf8")) as Json;
+    const server = fitailyServer(mcp);
+    expect(mcp.$schema).toBe("https://agent-plugins.org/schemas/1.0.0/mcp.schema.json");
+    expect(server.type).toBe("streamable-http");
+    expect(server.url).toBe(MCP_URL);
+    expect(server.extensions).toBeUndefined();
+    expect(server.oauth).toBeUndefined();
+    expect(server.headers).toBeUndefined();
+  });
+});

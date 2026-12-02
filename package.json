@@ -44,6 +44,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "validate:skills": "node scripts/validate-skills.mjs",
+    "build:agent-plugin": "node scripts/build-agent-plugin.mjs",
     "prepare": "husky"
   },
   "dependencies": {

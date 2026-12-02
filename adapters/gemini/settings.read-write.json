@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "fitaily": {
+      "httpUrl": "https://mcp.fitaily.com/mcp",
+      "oauth": {
+        "enabled": true,
+        "scopes": [
+          "nutrition:read",
+          "training:read",
+          "progress:read",
+          "analytics:read",
+          "dashboards:read",
+          "agent:read",
+          "nutrition:write",
+          "training:write",
+          "progress:write",
+          "dashboards:write",
+          "agent:write"
+        ]
+      },
+      "timeout": 60000
+    }
+  }
+}

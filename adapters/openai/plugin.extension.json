@@ -1,0 +1,20 @@
+{
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Fitaily",
+        "shortDescription": "Nutrition, training and body progress from your Fitaily account.",
+        "longDescription": "Connect your Fitaily account to review meals, calories, macros, hydration, recipes, workouts, body measurements, progress, dashboards and saved agent preferences. Choose read-only or read-and-write access during OAuth. Write actions are confirmed in the chat before saving. This is a logging and information service, not medical advice.",
+        "developerName": "Fitaily",
+        "category": "Health & Fitness",
+        "capabilities": ["Read", "Write"],
+        "websiteURL": "https://fitaily.com/mcp",
+        "privacyPolicyURL": "https://fitaily.com/privacy-policy",
+        "termsOfServiceURL": "https://fitaily.com/terms-of-service",
+        "brandColor": "#6EA61B",
+        "composerIcon": "./assets/logo.png",
+        "logo": "./assets/logo.png"
+      }
+    }
+  }
+}

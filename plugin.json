@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "fitaily",
+  "version": "0.3.0",
+  "description": "Connect your Fitaily account to analyze nutrition, meals, hydration, recipes, workouts, body measurements and fitness progress using AI agents.",
+  "author": {
+    "name": "Fitaily",
+    "url": "https://fitaily.com"
+  },
+  "homepage": "https://fitaily.com",
+  "repository": "https://github.com/rafafau/fitaily-mcp",
+  "license": "Apache-2.0",
+  "keywords": ["fitness", "nutrition", "health", "running", "workouts", "diet", "fitness-tracker"]
+}
