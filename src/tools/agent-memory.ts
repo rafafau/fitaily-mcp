@@ -34,7 +34,7 @@ export function registerAgentMemoryTools(server: McpServer, auth: McpAuth, acces
         value: z.string().min(1).max(500),
       }),
       outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     },
     async (input) => {
       requireScope(auth, "agent:write");

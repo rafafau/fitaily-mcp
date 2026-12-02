@@ -63,10 +63,29 @@ describe("client adapters", () => {
     expect(openai.auth).toBeUndefined();
     expect(openai.interface.websiteURL).toBe("https://fitaily.com/mcp");
     expect(openai.interface.supportURL).toBe("https://fitaily.com/contact");
-    expect(openai.interface.privacyPolicyURL).toBe("https://fitaily.com/privacy-policy");
-    expect(openai.interface.termsOfServiceURL).toBe("https://fitaily.com/terms-of-service");
+    expect(openai.interface.privacyPolicyURL).toBe("https://fitaily.com/privacy-policy/en");
+    expect(openai.interface.termsOfServiceURL).toBe("https://fitaily.com/terms-of-service/en");
     expect(openai.interface.logo).toBe("./assets/logo.png");
+    expect(openai.interface.shortDescription.length).toBeLessThanOrEqual(30);
+    expect(openai.interface.category).toBe("Healthcare");
     expect(JSON.stringify(extension)).not.toMatch(/clientSecret|client_secret|apiKey/i);
+  });
+
+  it("ships five positive and three negative OpenAI review test cases", () => {
+    const openai = readAdapter("openai/plugin.extension.json").extensions["com.openai"];
+    const cases = openai.review.test_cases;
+    expect(cases.positive).toHaveLength(5);
+    expect(cases.negative).toHaveLength(3);
+    for (const testCase of cases.positive) {
+      expect(testCase.description).toBeTruthy();
+      expect(testCase.prompt).toBeTruthy();
+      expect(testCase.tools_triggered).toBeTruthy();
+      expect(testCase.expected_behavior).toBeTruthy();
+    }
+    for (const testCase of cases.negative) {
+      expect(testCase.description).toBeTruthy();
+      expect(testCase.prompt).toBeTruthy();
+    }
   });
 
   it("declares OpenAI OAuth with DCR only in the OpenAI mcp variant", () => {

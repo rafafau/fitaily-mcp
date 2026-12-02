@@ -113,6 +113,22 @@ function validatePluginManifest(m) {
   if (VARIANT === "openai") validateOpenAIPluginExtension(m);
 }
 
+const OPENAI_CATEGORIES = new Set([
+  "Productivity",
+  "Creativity",
+  "Developer Tools",
+  "Business & Operations",
+  "Data & Analytics",
+  "Communication",
+  "Education & Research",
+  "Security",
+  "Finance",
+  "Healthcare",
+  "Travel",
+  "Entertainment",
+  "Other",
+]);
+
 function validateOpenAIPluginExtension(m) {
   const openai = m.extensions?.["com.openai"];
   if (!isObject(openai)) {
@@ -141,6 +157,74 @@ function validateOpenAIPluginExtension(m) {
   }
   if (ui.capabilities !== undefined && !isStringArray(ui.capabilities))
     fail('extensions["com.openai"].interface.capabilities must be an array of strings');
+  if (typeof ui.shortDescription !== "string" || ui.shortDescription.trim().length === 0)
+    fail('OpenAI variant requires extensions["com.openai"].interface.shortDescription');
+  else if (ui.shortDescription.length > 30)
+    fail(`extensions["com.openai"].interface.shortDescription is ${ui.shortDescription.length} chars, max 30`);
+  if (ui.category === undefined) fail('OpenAI variant requires extensions["com.openai"].interface.category');
+  else if (!OPENAI_CATEGORIES.has(ui.category))
+    fail(`extensions["com.openai"].interface.category "${ui.category}" is not a supported category`);
+  validateOpenAIReview(openai.review);
+}
+
+const REVIEW_CASE_KEYS = new Set([
+  "description",
+  "prompt",
+  "tools_triggered",
+  "expected_behavior",
+  "file_attachment_urls",
+  "expected_output_url",
+]);
+
+function validateReviewCase(testCase, label, { requireOutcome }) {
+  if (!isObject(testCase)) return fail(`${label} must be an object`);
+  for (const key of Object.keys(testCase)) if (!REVIEW_CASE_KEYS.has(key)) fail(`${label} has unknown field "${key}"`);
+  for (const key of ["description", "prompt"]) {
+    if (typeof testCase[key] !== "string" || testCase[key].trim().length === 0) fail(`${label}.${key} is required`);
+  }
+  if (testCase.description !== undefined && testCase.description.length > 4000)
+    fail(`${label}.description is longer than 4000 characters`);
+  if (requireOutcome) {
+    for (const key of ["tools_triggered", "expected_behavior"]) {
+      if (typeof testCase[key] !== "string" || testCase[key].trim().length === 0)
+        fail(`${label}.${key} is required for positive cases`);
+    }
+  }
+  if (testCase.file_attachment_urls !== undefined && !isStringArray(testCase.file_attachment_urls))
+    fail(`${label}.file_attachment_urls must be an array of strings`);
+  if (testCase.expected_output_url !== undefined && !isHttps(testCase.expected_output_url))
+    fail(`${label}.expected_output_url must use HTTPS`);
+}
+
+function validateOpenAIReview(review) {
+  if (review === undefined) return;
+  if (!isObject(review)) return fail('extensions["com.openai"].review must be an object');
+  for (const key of Object.keys(review))
+    if (!["test_cases", "demo_recording_url", "commerce", "commerce_description"].includes(key))
+      fail(`extensions["com.openai"].review has unknown field "${key}"`);
+  if (review.demo_recording_url !== undefined && !isHttps(review.demo_recording_url))
+    fail('extensions["com.openai"].review.demo_recording_url must use HTTPS');
+  const cases = review.test_cases;
+  if (cases === undefined) return;
+  if (!isObject(cases)) return fail('extensions["com.openai"].review.test_cases must be an object');
+  for (const key of Object.keys(cases))
+    if (!["positive", "negative"].includes(key)) fail(`review.test_cases has unknown field "${key}"`);
+  const positive = cases.positive ?? [];
+  const negative = cases.negative ?? [];
+  if (!Array.isArray(positive) || !Array.isArray(negative))
+    return fail("review.test_cases.positive and .negative must be arrays");
+  positive.forEach((testCase, i) =>
+    validateReviewCase(testCase, `review.test_cases.positive[${i}]`, { requireOutcome: true }),
+  );
+  negative.forEach((testCase, i) =>
+    validateReviewCase(testCase, `review.test_cases.negative[${i}]`, { requireOutcome: false }),
+  );
+  if (VARIANT === "openai") {
+    if (positive.length !== 5)
+      fail(`review.test_cases.positive must have exactly 5 cases for OpenAI review (has ${positive.length})`);
+    if (negative.length !== 3)
+      fail(`review.test_cases.negative must have exactly 3 cases for OpenAI review (has ${negative.length})`);
+  }
 }
 
 const OPENAI_AUTH_KEYS = new Set([

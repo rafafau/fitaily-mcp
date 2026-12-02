@@ -81,7 +81,7 @@ export function registerProductTools(server: McpServer, auth: McpAuth, accessTok
         "WRITE: edit a product created by the user. Provide its id and only changed fields; existing nutrition and optional details are preserved. Confirm the proposed changes first.",
       inputSchema: UpdateMyProductInput,
       outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     },
     async (input: z.infer<typeof UpdateMyProductInput>) => {
       requireScope(auth, "nutrition:write");

@@ -146,7 +146,7 @@ export function registerPantryTools(server: McpServer, auth: McpAuth, accessToke
       description: "WRITE: tick an item off (isCompleted=true) or edit its name/quantity. Confirm with the user first.",
       inputSchema: UpdateShoppingItemInput,
       outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
     async (input: z.infer<typeof UpdateShoppingItemInput>) => {
       requireScope(auth, "nutrition:write");

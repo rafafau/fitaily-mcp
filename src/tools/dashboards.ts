@@ -102,7 +102,7 @@ export function registerDashboardTools(server: McpServer, auth: McpAuth, accessT
         expectedVersion: z.number().int().min(1),
       }),
       outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     },
     async (input) => {
       requireScope(auth, "dashboards:write");

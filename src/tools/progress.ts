@@ -156,7 +156,7 @@ export function registerProgressTools(server: McpServer, auth: McpAuth, accessTo
       description: "WRITE: update a goal (values, completion). Confirm with the user first.",
       inputSchema: UpdateGoalInput,
       outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     },
     async (input: z.infer<typeof UpdateGoalInput>) => {
       requireScope(auth, "progress:write");

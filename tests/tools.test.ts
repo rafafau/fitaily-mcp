@@ -88,8 +88,33 @@ describe("tool and starter prompt metadata", () => {
       expect(typeof definition.annotations?.readOnlyHint, name).toBe("boolean");
       expect(typeof definition.annotations?.destructiveHint, name).toBe("boolean");
       expect(typeof definition.annotations?.openWorldHint, name).toBe("boolean");
-      expect(definition.annotations?.openWorldHint, name).toBe(false);
     }
+    const openWorld = [...definitions]
+      .filter(([, definition]) => definition.annotations?.openWorldHint === true)
+      .map(([name]) => name)
+      .sort();
+    expect(openWorld).toEqual(["create_recipe", "update_recipe"]);
+    const destructiveWrites = [...definitions]
+      .filter(
+        ([, definition]) =>
+          definition.annotations?.readOnlyHint === false && definition.annotations?.destructiveHint === true,
+      )
+      .map(([name]) => name)
+      .sort();
+    expect(destructiveWrites).toEqual(
+      expect.arrayContaining([
+        "update_nutrition_goals",
+        "update_meal",
+        "update_workout_plan",
+        "update_goal",
+        "rate_recipe",
+        "update_recipe",
+        "update_shopping_item",
+        "update_my_product",
+        "update_dashboard",
+        "save_agent_memory",
+      ]),
+    );
   });
 
   it("requires dashboard idempotency and optimistic concurrency inputs", () => {

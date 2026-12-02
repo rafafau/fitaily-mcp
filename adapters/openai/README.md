@@ -80,11 +80,23 @@ OpenAI-specific presentation belongs under `extensions.com.openai` in the
 | `logo` / `composerIcon` | `./assets/logo.png` |
 | `websiteURL` | `https://fitaily.com/mcp` |
 | `supportURL` | `https://fitaily.com/contact` |
-| `privacyPolicyURL` | `https://fitaily.com/privacy-policy` |
-| `termsOfServiceURL` | `https://fitaily.com/terms-of-service` |
+| `privacyPolicyURL` | `https://fitaily.com/privacy-policy/en` |
+| `termsOfServiceURL` | `https://fitaily.com/terms-of-service/en` |
 
 All four URLs are required for MCP review. Perplexity and other clients ignore
 the `com.openai` namespace.
+
+The bare `/privacy-policy` and `/terms-of-service` paths are client-side
+redirects that render an empty shell for non-JS fetchers, so the manifest points
+at the prerendered `/en` pages that ship full static HTML.
+
+## Review test cases
+
+`plugin.extension.json` also carries `extensions.com.openai.review.test_cases`
+with five positive and three negative cases (scenario, prompt, expected tools,
+expected result). OpenAI imports them into **Review information** and they are
+read-only in the dashboard — edit the package and upload a new ZIP to change
+them. Reviewer credentials go in the secure dashboard form, never in the ZIP.
 
 ## Do not put `extensions` inside the portable `mcpServers`
 

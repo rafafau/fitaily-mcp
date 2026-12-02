@@ -237,7 +237,7 @@ export function registerTrainingTools(server: McpServer, auth: McpAuth, accessTo
         "WRITE: update a strength plan. Send only changed fields; `exercises` replaces the whole list. Confirm with the user first.",
       inputSchema: UpdateWorkoutPlanInput,
       outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     },
     async (input: z.infer<typeof UpdateWorkoutPlanInput>) => {
       requireScope(auth, "training:write");

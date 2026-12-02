@@ -18,6 +18,7 @@ import {
   corsOrigin,
   mcpResourceUrl,
   oauthIssuer,
+  openaiAppsChallengeToken,
   rateLimitMax,
   rateLimitWindowMs,
   trustProxy,
@@ -65,6 +66,12 @@ if (accessLogEnabled()) {
 
 app.get("/health", (_req, res) => {
   res.json({ success: true, service: SERVER_NAME, version: SERVER_VERSION, timestamp: new Date().toISOString() });
+});
+
+// OpenAI Apps domain verification: the token must be served verbatim at the
+// origin-root well-known URL over HTTPS (paths are ignored by the verifier).
+app.get("/.well-known/openai-apps-challenge", (_req, res) => {
+  res.type("text/plain").send(openaiAppsChallengeToken());
 });
 
 /** RFC 9728 Protected Resource Metadata — tells ChatGPT/Claude where the AS is. */

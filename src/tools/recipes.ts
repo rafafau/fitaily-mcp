@@ -375,7 +375,7 @@ export function registerRecipeTools(server: McpServer, auth: McpAuth, accessToke
         "WRITE: rate a public recipe 1–5 stars (updates an existing rating). You cannot rate your own recipes. Confirm with the user first.",
       inputSchema: RateRecipeInput,
       outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
     async (input: z.infer<typeof RateRecipeInput>) => {
       requireScope(auth, "nutrition:write");
@@ -394,7 +394,7 @@ export function registerRecipeTools(server: McpServer, auth: McpAuth, accessToke
         "WRITE: save a recipe to the user's library. Confirm the whole recipe with the user first. Ingredients need amount+unit; include per-100g macros when you know them so the app can compute nutrition.",
       inputSchema: CreateRecipeInput,
       outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     },
     async (input: z.infer<typeof CreateRecipeInput>) => {
       requireScope(auth, "nutrition:write");
@@ -422,7 +422,7 @@ export function registerRecipeTools(server: McpServer, auth: McpAuth, accessToke
         "WRITE: edit a recipe by id. Send only the fields that change; ingredients/steps replace the whole list. Confirm with the user first.",
       inputSchema: UpdateRecipeInput,
       outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     },
     async (input: z.infer<typeof UpdateRecipeInput>) => {
       requireScope(auth, "nutrition:write");

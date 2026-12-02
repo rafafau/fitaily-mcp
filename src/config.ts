@@ -54,6 +54,15 @@ export function oauthIssuer(): string {
   return baseUrl(process.env.OAUTH_ISSUER || "https://fitaily.com");
 }
 
+/**
+ * OpenAI Apps domain-verification token served at
+ * `/.well-known/openai-apps-challenge` (origin root, HTTPS).
+ * Override with `OPENAI_APPS_CHALLENGE_TOKEN` when rotating.
+ */
+export function openaiAppsChallengeToken(): string {
+  return process.env.OPENAI_APPS_CHALLENGE_TOKEN || "nlUdRRxCRUEghNAQZnZbs3aJKkrMgqw0kxr8IYW_Ws8";
+}
+
 export function port(): number {
   return Number(process.env.PORT || 3091);
 }

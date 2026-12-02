@@ -61,6 +61,12 @@ describe("service endpoints", () => {
     expect(res.body.resource).toBe(RESOURCE);
   });
 
+  it("serves the OpenAI Apps domain-verification challenge token", async () => {
+    const res = await request(app).get("/.well-known/openai-apps-challenge").expect(200);
+    expect(res.text).toBe("nlUdRRxCRUEghNAQZnZbs3aJKkrMgqw0kxr8IYW_Ws8");
+    expect(res.headers["content-type"]).toMatch(/text\/plain/);
+  });
+
   it("serves RFC 8414 authorization server metadata", async () => {
     const res = await request(app).get("/.well-known/oauth-authorization-server").expect(200);
     expect(res.body.issuer).toBe("https://issuer.example.com");

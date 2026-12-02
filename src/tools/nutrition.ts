@@ -191,7 +191,7 @@ export function registerNutritionTools(server: McpServer, auth: McpAuth, accessT
       description: "WRITE: change daily calorie/macro goals. Confirm the new numbers with the user first.",
       inputSchema: UpdateNutritionGoalsInput,
       outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     },
     async (input: z.infer<typeof UpdateNutritionGoalsInput>) => {
       requireScope(auth, "nutrition:write");
@@ -235,7 +235,7 @@ export function registerNutritionTools(server: McpServer, auth: McpAuth, accessT
         "WRITE: edit a logged meal by id (from get_today_nutrition/get_meal_history). Confirm with the user first.",
       inputSchema: UpdateMealInput,
       outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     },
     async (input: z.infer<typeof UpdateMealInput>) => {
       requireScope(auth, "nutrition:write");

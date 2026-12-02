@@ -184,8 +184,16 @@ describe("OpenAI agent plugin variant", () => {
     expect(ui.composerIcon).toBe("./assets/logo.png");
     expect(ui.websiteURL).toBe("https://fitaily.com/mcp");
     expect(ui.supportURL).toBe("https://fitaily.com/contact");
-    expect(ui.privacyPolicyURL).toBe("https://fitaily.com/privacy-policy");
-    expect(ui.termsOfServiceURL).toBe("https://fitaily.com/terms-of-service");
+    expect(ui.privacyPolicyURL).toBe("https://fitaily.com/privacy-policy/en");
+    expect(ui.termsOfServiceURL).toBe("https://fitaily.com/terms-of-service/en");
+    expect(ui.shortDescription.length).toBeLessThanOrEqual(30);
+    expect(ui.category).toBe("Healthcare");
+  });
+
+  it("packages five positive and three negative review test cases", () => {
+    const cases = zipJson(OUT_OPENAI, "plugin.json").extensions["com.openai"].review.test_cases;
+    expect(cases.positive).toHaveLength(5);
+    expect(cases.negative).toHaveLength(3);
   });
 
   it("ships the referenced logo asset", () => {
