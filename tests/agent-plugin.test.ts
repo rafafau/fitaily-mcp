@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -88,6 +88,31 @@ describe("portable agent plugin package", () => {
       "node_modules/",
     ]) {
       expect(entries.some((e) => e === forbidden || e.startsWith(forbidden))).toBe(false);
+    }
+  });
+
+  it("keeps every repository skill importable by GitHub scanners", () => {
+    const dirs = readdirSync(join(ROOT, "skills"), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name);
+    for (const name of dirs) expect(name).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+  });
+
+  it("keeps the skill template outside the published package", () => {
+    expect(existsSync(join(ROOT, "templates", "skill", "SKILL.md"))).toBe(true);
+    expect(zipEntries().some((entry) => entry.startsWith("templates/"))).toBe(false);
+  });
+
+  it("never publishes underscore-prefixed skill directories", () => {
+    const dir = join(ROOT, "skills", "_verify-template");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "SKILL.md"), "---\nname: _verify-template\n---\n");
+    try {
+      const { status, stdout } = runBuild();
+      expect(status, stdout).toBe(0);
+      expect(zipEntries().some((entry) => entry.startsWith("skills/_"))).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 

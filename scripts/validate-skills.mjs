@@ -49,8 +49,10 @@ function parseFrontmatter(source) {
 }
 
 const tools = knownTools();
+// Underscore-prefixed dirs stay ignored for backwards compatibility; the
+// canonical template lives in templates/skill, outside the skills directory.
 const skillDirs = readdirSync(SKILLS_DIR).filter((entry) => {
-  if (entry === "_template" || entry.startsWith("_")) return false;
+  if (entry.startsWith("_")) return false;
   return statSync(join(SKILLS_DIR, entry)).isDirectory();
 });
 

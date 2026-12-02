@@ -50,4 +50,5 @@ marketplace command, publish the repository and point it at `skills/`.
 - Never include tokens, user data, internal hostnames or backend response bodies.
 
 Run `pnpm validate:skills` after edits; CI runs it too. Start new skills from
-[`_template/SKILL.md`](_template/SKILL.md).
+[`templates/skill/SKILL.md`](../templates/skill/SKILL.md) and copy it to
+`skills/<lowercase-kebab-name>/SKILL.md`.

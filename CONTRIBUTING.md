@@ -33,6 +33,7 @@ Before opening a PR, all of these must pass. CI runs the same commands on Node 2
    orphaned.
 4. Cover the happy path and the scope check in `tests/tools.test.ts`.
 5. If the tool unlocks a new user workflow, add or extend a skill in `skills/`.
+   Start from `templates/skill/SKILL.md`; the `templates/` directory is not published.
 
 ## Changing tool names or output
 

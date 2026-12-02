@@ -1,7 +1,9 @@
 ---
-name: _template
+name: skill-template
 description: Use when … Replace this with the trigger condition, the user goal and the Fitaily MCP scopes the skill needs. Keep it under 1024 characters.
 ---
+
+<!-- Copy this directory to skills/<lowercase-kebab-name>/ and replace every placeholder. -->
 
 # <Skill title>
 

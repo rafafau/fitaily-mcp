@@ -317,7 +317,12 @@ src/
 tests/         vitest + supertest
 docs/          tool reference and backend contract
 skills/        agent skills that teach clients how to use the tools
+templates/     skill template (not published as a skill)
 ```
+
+New skills start from `templates/skill/SKILL.md` copied to
+`skills/<lowercase-kebab-name>/SKILL.md`. The template lives outside `skills/`
+so GitHub importers do not treat it as a skill.
 
 **Adding or renaming a tool**
 
