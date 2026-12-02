@@ -1,0 +1,76 @@
+name: Agent Plugin
+
+# Builds the portable and OpenAI Agent Plugins ZIPs and publishes them.
+#
+#   - on release (published): both ZIPs are attached to the GitHub Release;
+#   - on push to master touching the manifests/skills/assets: ZIPs are uploaded
+#     as workflow artifacts (download from the run page);
+#   - workflow_dispatch: manual run.
+#
+# The build only needs Node + `zip`/`unzip` (both preinstalled on the runner),
+# so no `pnpm install` is required.
+
+on:
+  release:
+    types: [published]
+  push:
+    branches: [master]
+    paths:
+      - "package.json"
+      - "plugin.json"
+      - "mcp.json"
+      - "adapters/**"
+      - "skills/**"
+      - "assets/**"
+      - "scripts/build-agent-plugin.mjs"
+      - "scripts/verify-agent-plugin.mjs"
+      - ".github/workflows/agent-plugin.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: agent-plugin-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Build portable package
+        run: node scripts/build-agent-plugin.mjs
+
+      - name: Build OpenAI package
+        run: node scripts/build-agent-plugin.mjs --openai
+
+      - name: Verify portable package
+        run: node scripts/verify-agent-plugin.mjs
+
+      - name: Verify OpenAI package
+        run: node scripts/verify-agent-plugin.mjs --openai
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-plugin-zips
+          path: |
+            dist/fitaily-agent-plugin.zip
+            dist/fitaily-agent-plugin-openai.zip
+          if-no-files-found: error
+
+      - name: Attach ZIPs to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ github.ref_name }}" \
+            dist/fitaily-agent-plugin-openai.zip \
+            dist/fitaily-agent-plugin.zip \
+            --clobber
