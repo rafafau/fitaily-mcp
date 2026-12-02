@@ -9,6 +9,7 @@
         "category": "Health & Fitness",
         "capabilities": ["Read", "Write"],
         "websiteURL": "https://fitaily.com/mcp",
+        "supportURL": "https://fitaily.com/contact",
         "privacyPolicyURL": "https://fitaily.com/privacy-policy",
         "termsOfServiceURL": "https://fitaily.com/terms-of-service",
         "brandColor": "#6EA61B",

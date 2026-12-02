@@ -3,14 +3,19 @@
  * Verifies a built Agent Plugins ZIP, and optionally the live MCP discovery flow.
  *
  *   pnpm verify:agent-plugin                 # portable ZIP
- *   pnpm verify:agent-plugin --live          # + endpoint/OAuth discovery
+ *   pnpm verify:agent-plugin --live          # + endpoint/OAuth discovery, DCR
  *   pnpm verify:agent-plugin:openai          # OpenAI variant
  *   pnpm verify:agent-plugin:openai --live   # OpenAI variant + live flow
+ *
+ * `--live` performs a real Dynamic Client Registration, then probes the
+ * authorization and token endpoints with that client. It creates one public
+ * (secret-less) OAuth client per run, so run it deliberately rather than in CI.
  *
  * This does not import the plugin into Perplexity; it proves the package and the
  * public server satisfy the contract Perplexity relies on.
  */
 import { execFileSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -67,6 +72,14 @@ function verifyPackage() {
       "OpenAI interface links the logo",
       plugin.extensions?.["com.openai"]?.interface?.logo === "./assets/logo.png",
     );
+    for (const key of ["websiteURL", "supportURL", "privacyPolicyURL", "termsOfServiceURL"]) {
+      const value = plugin.extensions?.["com.openai"]?.interface?.[key];
+      check(
+        `OpenAI interface has ${key}`,
+        typeof value === "string" && value.startsWith("https://"),
+        value ?? "missing",
+      );
+    }
   } else {
     check("portable mcp.json has no provider extensions", server?.extensions === undefined);
   }
@@ -105,6 +118,70 @@ async function verifyLive() {
   check("authorization server metadata has token endpoint", typeof as.token_endpoint === "string");
   check("authorization server metadata supports DCR", typeof as.registration_endpoint === "string");
   check("authorization server supports PKCE S256", (as.code_challenge_methods_supported ?? []).includes("S256"));
+  if (typeof as.registration_endpoint !== "string") return;
+
+  // Real DCR: register a public client and use the returned client_id below.
+  const redirectUri = "https://example.com/fitaily-verify/callback";
+  let clientId;
+  try {
+    const registration = await fetch(as.registration_endpoint, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        client_name: "Fitaily verifier",
+        redirect_uris: [redirectUri],
+        grant_types: ["authorization_code", "refresh_token"],
+        response_types: ["code"],
+        token_endpoint_auth_method: "none",
+      }),
+    });
+    const client = await registration.json().catch(() => ({}));
+    clientId = client.client_id;
+    check("DCR registration succeeds", registration.status === 201, String(registration.status));
+    check("DCR returns a client_id", typeof clientId === "string" && clientId.length > 0, clientId ?? "missing");
+    check("DCR client has no secret", client.client_secret === undefined);
+    check(
+      "DCR keeps the requested redirect_uri",
+      Array.isArray(client.redirect_uris) && client.redirect_uris.includes(redirectUri),
+    );
+  } catch (error) {
+    check("DCR registration succeeds", false, error.message);
+  }
+  if (!clientId) return;
+
+  // Authorize endpoint accepts the registered client. Anonymous browsers get
+  // the login page, so a 200 HTML response is the expected outcome here.
+  const verifier = randomBytes(32).toString("base64url");
+  const codeChallenge = createHash("sha256").update(verifier).digest("base64url");
+  const authorizeUrl = new URL(as.authorization_endpoint);
+  authorizeUrl.searchParams.set("response_type", "code");
+  authorizeUrl.searchParams.set("client_id", clientId);
+  authorizeUrl.searchParams.set("redirect_uri", redirectUri);
+  authorizeUrl.searchParams.set("scope", "nutrition:read");
+  authorizeUrl.searchParams.set("state", "fitaily-verify");
+  authorizeUrl.searchParams.set("code_challenge", codeChallenge);
+  authorizeUrl.searchParams.set("code_challenge_method", "S256");
+  const authorize = await fetch(authorizeUrl, { redirect: "manual" });
+  check("authorize endpoint accepts the registered client", authorize.status === 200, String(authorize.status));
+
+  // Token endpoint is alive and rejects an unknown code with invalid_grant.
+  const token = await fetch(as.token_endpoint, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "authorization_code",
+      code: "fitaily-verify-invalid-code",
+      redirect_uri: redirectUri,
+      client_id: clientId,
+      code_verifier: verifier,
+    }),
+  });
+  const tokenBody = await token.json().catch(() => ({}));
+  check(
+    "token endpoint rejects an unknown code",
+    token.status === 400 && tokenBody.error === "invalid_grant",
+    `${token.status} ${tokenBody.error ?? ""}`.trim(),
+  );
 }
 
 verifyPackage();

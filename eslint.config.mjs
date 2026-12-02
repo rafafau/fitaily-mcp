@@ -26,6 +26,7 @@ export default tseslint.config(
         process: "readonly",
         fetch: "readonly",
         URL: "readonly",
+        URLSearchParams: "readonly",
       },
     },
   },

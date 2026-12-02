@@ -62,6 +62,9 @@ describe("client adapters", () => {
     const openai = extension.extensions["com.openai"];
     expect(openai.auth).toBeUndefined();
     expect(openai.interface.websiteURL).toBe("https://fitaily.com/mcp");
+    expect(openai.interface.supportURL).toBe("https://fitaily.com/contact");
+    expect(openai.interface.privacyPolicyURL).toBe("https://fitaily.com/privacy-policy");
+    expect(openai.interface.termsOfServiceURL).toBe("https://fitaily.com/terms-of-service");
     expect(openai.interface.logo).toBe("./assets/logo.png");
     expect(JSON.stringify(extension)).not.toMatch(/clientSecret|client_secret|apiKey/i);
   });

@@ -135,8 +135,9 @@ function validateOpenAIPluginExtension(m) {
       fail(`extensions["com.openai"].interface.${key} does not exist: ${value}`);
   }
   if (ui.logo === undefined) fail('OpenAI variant requires extensions["com.openai"].interface.logo');
-  for (const key of ["websiteURL", "privacyPolicyURL", "termsOfServiceURL"]) {
-    if (ui[key] !== undefined && !isHttps(ui[key])) fail(`extensions["com.openai"].interface.${key} must use HTTPS`);
+  for (const key of ["websiteURL", "supportURL", "privacyPolicyURL", "termsOfServiceURL"]) {
+    if (ui[key] === undefined) fail(`OpenAI variant requires extensions["com.openai"].interface.${key}`);
+    else if (!isHttps(ui[key])) fail(`extensions["com.openai"].interface.${key} must use HTTPS`);
   }
   if (ui.capabilities !== undefined && !isStringArray(ui.capabilities))
     fail('extensions["com.openai"].interface.capabilities must be an array of strings');

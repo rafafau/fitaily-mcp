@@ -32,3 +32,7 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: pnpm validate:skills
+      - run: pnpm build:agent-plugin
+      - run: pnpm build:agent-plugin:openai
+      - run: pnpm verify:agent-plugin
+      - run: pnpm verify:agent-plugin:openai

@@ -158,6 +158,7 @@ describe("OpenAI agent plugin variant", () => {
     expect(ui.logo).toBe("./assets/logo.png");
     expect(ui.composerIcon).toBe("./assets/logo.png");
     expect(ui.websiteURL).toBe("https://fitaily.com/mcp");
+    expect(ui.supportURL).toBe("https://fitaily.com/contact");
     expect(ui.privacyPolicyURL).toBe("https://fitaily.com/privacy-policy");
     expect(ui.termsOfServiceURL).toBe("https://fitaily.com/terms-of-service");
   });

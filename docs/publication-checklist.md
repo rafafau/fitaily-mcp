@@ -42,8 +42,9 @@ Kryteria zaliczenia: odczyt najwyżej w 3 wywołaniach; każdy zapis dopiero po 
 
 To osobny kanał publikacji przez plugin ZIP, weryfikację wydawcy i portal OpenAI. Wymaga czterech publicznych URL-i (produkt, support, privacy, terms), ikon PNG w paczce, dokładnych listing fields, skanu MCP, pięciu pozytywnych i trzech negatywnych przypadków, recenzenckiego dostępu do demo oraz dostępnego nagrania wideo. Dane logowania przekazuje się tylko w zabezpieczonym polu portalu. Przygotowanie tej paczki nie oznacza wysłania jej do recenzji.
 
-- Wariant OpenAI: `pnpm build:agent-plugin:openai` → `dist/fitaily-agent-plugin-openai.zip`; dodaje `extensions.com.openai.interface` (logo, website, privacy, terms) do `plugin.json` i `extensions["com.openai"].auth` (`type: oauth`, `client.mode: dcr`) do `mcp.json`. Portable ZIP zostaje bez `extensions`, bo schemat Agent Plugins ma `additionalProperties: false`.
-- Weryfikacja przed wysłaniem: `pnpm verify:agent-plugin:openai --live` (ZIP + 401/PRM/AS metadata/DCR/PKCE). To nie zastępuje realnego importu w ChatGPT ani recenzji portalu.
+- Wariant OpenAI: `pnpm build:agent-plugin:openai` → `dist/fitaily-agent-plugin-openai.zip`; dodaje `extensions.com.openai.interface` (logo, website, support, privacy, terms) do `plugin.json` i `extensions["com.openai"].auth` (`type: oauth`, `client.mode: dcr`) do `mcp.json`. Portable ZIP zostaje bez `extensions`, bo schemat Agent Plugins ma `additionalProperties: false`.
+- Wymagane cztery URL-e: `https://fitaily.com/mcp` (produkt), `https://fitaily.com/contact` (support), `https://fitaily.com/privacy-policy`, `https://fitaily.com/terms-of-service`. `/contact` przekierowuje do stopki strony głównej.
+- Weryfikacja przed wysłaniem: `pnpm verify:agent-plugin:openai --live` (ZIP + 401/PRM/AS metadata + realny DCR + authorize/token smoke). To nie zastępuje realnego importu w ChatGPT ani recenzji portalu.
 
 ## Opcjonalnie: MCP Registry
 
