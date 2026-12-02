@@ -9,21 +9,18 @@ Fitaily nutrition, training, progress, dashboard and agent-memory APIs as **83 t
 
 ## Connect in 30 seconds
 
-### Claude
+Fitaily MCP is one remote server at `https://mcp.fitaily.com/mcp`. Pick your platform in
+the [quickstart](docs/quickstart.md):
 
-In [Claude](https://claude.ai/customize/connectors), open **Customize → Connectors → + Add → Add custom connector**. Name it `Fitaily`, enter `https://mcp.fitaily.com/mcp`, then sign in to Fitaily and choose read-only or read-and-write access. A connector added to your Claude account is also available in Claude mobile and desktop.
+| Platform                | Section                                             |
+| ----------------------- | --------------------------------------------------- |
+| ChatGPT (iOS app / web) | [quickstart → ChatGPT](docs/quickstart.md#chatgpt)  |
+| Claude (web / Code / Desktop) | [quickstart → Claude](docs/quickstart.md#claude) |
+| Perplexity              | [quickstart → Perplexity](docs/quickstart.md#perplexity) |
+| Gemini CLI              | [quickstart → Gemini CLI](docs/quickstart.md#gemini-cli) |
+| Cursor / VS Code / OpenCode | [quickstart → Cursor / VS Code](docs/quickstart.md#cursor--vs-code) |
 
-### ChatGPT
-
-Custom MCP servers are currently available on ChatGPT Business and Enterprise/Edu workspaces, and setup is done on the web. Open **Plugins → + → Add custom MCP server**, enter `https://mcp.fitaily.com/mcp`, configure OAuth, review the warning, and create the plugin. Workspace permissions may limit who can add it. See [OpenAI's setup guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt).
-
-### Try it
-
-- “Review my meals and nutrition today.”
-- “Find a Fitaily food entry for this meal and prepare it for my log.”
-- “Summarize my training and body progress this week.”
-
-Fitaily offers read-only or read-and-write access during sign-in. Every write is blocked until you review and approve the exact operation on Fitaily; then the assistant retries it once. See the [Fitaily MCP guide](https://fitaily.com/mcp), [privacy policy](https://fitaily.com/privacy-policy), and [terms of service](https://fitaily.com/terms-of-service). Support: [info@fitaily.com](mailto:info@fitaily.com).
+Read-only by default; every write is confirmed in the chat before it runs.
 
 ---
 
@@ -77,7 +74,7 @@ pnpm dev
 
 ```bash
 curl -s http://localhost:3091/health
-# {"success":true,"service":"fitaily","version":"0.3.0","timestamp":"…"}
+# {"success":true,"service":"fitaily","version":"0.4.1","timestamp":"…"}
 ```
 
 To exercise `/mcp` locally you need a token minted for this resource. Load the same
@@ -106,37 +103,10 @@ The public endpoint is `https://mcp.fitaily.com/mcp`; locally it is
 `http://localhost:3091/mcp`. Authentication is discovered automatically through
 `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`.
 
-**Claude Code**
-
-```bash
-claude mcp add --transport http fitaily https://mcp.fitaily.com/mcp
-```
-
-**Cursor / VS Code / generic JSON config**
-
-```json
-{
-  "mcpServers": {
-    "fitaily": { "type": "http", "url": "https://mcp.fitaily.com/mcp" }
-  }
-}
-```
-
-**OpenCode**
-
-```json
-{
-  "mcp": {
-    "fitaily": { "type": "remote", "url": "https://mcp.fitaily.com/mcp", "enabled": true }
-  }
-}
-```
-
-For Claude Desktop, add the remote connector through your Claude account’s **Customize → Connectors** page; remote connectors are managed there rather than through `claude_desktop_config.json`.
-
-During OAuth the client registers itself dynamically, opens the Fitaily consent screen and
-receives an access token whose `aud` must equal `MCP_RESOURCE_URL`. A mismatch is rejected
-with `403 Token audience mismatch`.
+Exact, copy-paste configuration for Claude Code, Cursor / VS Code, OpenCode and Gemini CLI
+lives in the [quickstart](docs/quickstart.md). During OAuth the client registers itself
+dynamically, opens the Fitaily consent screen and receives an access token whose `aud` must
+equal `MCP_RESOURCE_URL`; a mismatch is rejected with `403 Token audience mismatch`.
 
 ## Install as an Agent Plugin (Perplexity, ChatGPT, Claude, Gemini CLI)
 
