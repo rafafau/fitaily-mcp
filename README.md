@@ -165,6 +165,21 @@ pnpm verify:agent-plugin --live
 pnpm verify:agent-plugin:openai --live
 ```
 
+`--live` checks the four public listing URLs, performs a real DCR registration,
+probes `authorize` (accepts 200/302/303) and rejects an unknown code at `token`.
+It creates one public OAuth client per run; reuse it with
+`FITAILY_VERIFY_CLIENT_ID=mcp_…` to avoid new rows.
+
+A full login → token → protected tool test is opt-in:
+
+```bash
+FITAILY_VERIFY_EMAIL=… FITAILY_VERIFY_PASSWORD=… \
+  pnpm verify:agent-plugin --live --e2e
+```
+
+Use a dedicated test account, not a personal one. The test client must allow
+`FITAILY_VERIFY_REDIRECT_URI` (default `https://example.com/fitaily-verify/callback`).
+
 **Perplexity / ChatGPT / Claude / Gemini CLI**: import `dist/fitaily-agent-plugin.zip`
 (or the GitHub repo) as a plugin/connector. The package declares the remote
 `streamable-http` server at `https://mcp.fitaily.com/mcp` with no fixed headers.
