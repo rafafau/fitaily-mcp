@@ -375,7 +375,7 @@ export function registerRecipeTools(server: McpServer, auth: McpAuth, accessToke
         "WRITE: rate a public recipe 1–5 stars (updates an existing rating). You cannot rate your own recipes. Confirm with the user first.",
       inputSchema: RateRecipeInput,
       outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
     },
     async (input: z.infer<typeof RateRecipeInput>) => {
       requireScope(auth, "nutrition:write");

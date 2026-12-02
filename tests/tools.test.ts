@@ -93,7 +93,7 @@ describe("tool and starter prompt metadata", () => {
       .filter(([, definition]) => definition.annotations?.openWorldHint === true)
       .map(([name]) => name)
       .sort();
-    expect(openWorld).toEqual(["create_recipe", "update_recipe"]);
+    expect(openWorld).toEqual(["create_recipe", "rate_recipe", "update_recipe"]);
     const destructiveWrites = [...definitions]
       .filter(
         ([, definition]) =>
