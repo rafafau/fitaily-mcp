@@ -57,13 +57,22 @@ describe("client adapters", () => {
     expect(server.headers).toBeUndefined();
   });
 
-  it("keeps OpenAI presentation out of mcp.json and free of auth secrets", () => {
+  it("keeps OpenAI presentation in the plugin manifest and free of auth secrets", () => {
     const extension = readAdapter("openai/plugin.extension.json");
     const openai = extension.extensions["com.openai"];
     expect(openai.auth).toBeUndefined();
     expect(openai.interface.websiteURL).toBe("https://fitaily.com/mcp");
     expect(openai.interface.logo).toBe("./assets/logo.png");
     expect(JSON.stringify(extension)).not.toMatch(/clientSecret|client_secret|apiKey/i);
+  });
+
+  it("declares OpenAI OAuth with DCR only in the OpenAI mcp variant", () => {
+    const mcp = readAdapter("openai/mcp.openai.json");
+    const auth = fitailyServer(mcp).extensions["com.openai"].auth;
+    expect(auth.type).toBe("oauth");
+    expect(auth.client.mode).toBe("dcr");
+    expect(auth.client.clientId).toBeUndefined();
+    expect(JSON.stringify(mcp)).not.toMatch(/clientSecret|client_secret|apiKey/i);
   });
 
   it("keeps the portable mcp.json free of provider-specific fields", () => {

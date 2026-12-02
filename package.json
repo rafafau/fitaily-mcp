@@ -45,6 +45,9 @@
     "format:check": "prettier --check .",
     "validate:skills": "node scripts/validate-skills.mjs",
     "build:agent-plugin": "node scripts/build-agent-plugin.mjs",
+    "build:agent-plugin:openai": "node scripts/build-agent-plugin.mjs --openai",
+    "verify:agent-plugin": "node scripts/verify-agent-plugin.mjs",
+    "verify:agent-plugin:openai": "node scripts/verify-agent-plugin.mjs --openai",
     "prepare": "husky"
   },
   "dependencies": {

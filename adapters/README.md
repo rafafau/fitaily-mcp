@@ -12,7 +12,7 @@ format or a manual onboarding step.
 | Client | Mechanism | Adapter |
 | --- | --- | --- |
 | Perplexity | Agent Plugins ZIP + MCP OAuth discovery | [`perplexity/`](perplexity/README.md) |
-| OpenAI / ChatGPT / Codex | Agent Plugins ZIP + MCP OAuth discovery | [`openai/`](openai/README.md) |
+| OpenAI / ChatGPT / Codex | OpenAI variant ZIP with `extensions.com.openai` | [`openai/`](openai/README.md) |
 | Claude.ai | Custom connector in the UI | [`claude/`](claude/README.md) |
 | Claude Code | `.mcp.json` / `claude mcp add`, OAuth discovery | [`claude/claude-code.mcp.json`](claude/claude-code.mcp.json) |
 | Gemini CLI | `settings.json` with `httpUrl` + `oauth` | [`gemini/`](gemini/README.md) |

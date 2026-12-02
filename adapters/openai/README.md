@@ -3,6 +3,28 @@
 ChatGPT and Codex import the portable Agent Plugins ZIP. The MCP connection is
 declared once in `mcp.json` and authenticated with OAuth discovery.
 
+## Build the OpenAI variant
+
+```bash
+pnpm build:agent-plugin:openai   # -> dist/fitaily-agent-plugin-openai.zip
+```
+
+This ZIP is the portable package plus two OpenAI overlays:
+
+- `mcp.json` gets `extensions["com.openai"].auth` with `type: "oauth"` and
+  `client.mode: "dcr"` (see [`mcp.openai.json`](mcp.openai.json));
+- `plugin.json` gets `extensions.com.openai.interface` with the logo, website,
+  privacy policy and terms (see [`plugin.extension.json`](plugin.extension.json)).
+
+The portable `dist/fitaily-agent-plugin.zip` stays free of `extensions` so
+Perplexity and other strict Agent Plugins clients keep working. Do not merge the
+OpenAI overlay into the portable manifest.
+
+If a ChatGPT or Codex build rejects the `extensions` field, import the portable
+ZIP instead: Fitaily's OAuth discovery and DCR still work without the overlay.
+The OpenAI variant is for clients that accept the extension; it is not a
+replacement for the portable package.
+
 ## Add the connector
 
 1. Open **ChatGPT → Plugins → + → Add custom MCP server**.

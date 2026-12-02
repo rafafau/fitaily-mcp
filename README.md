@@ -144,13 +144,26 @@ The repository ships a portable [Agent Plugins 1.0.0](https://agent-plugins.org/
 package that bundles the MCP connection and the Fitaily skills:
 
 ```bash
-pnpm build:agent-plugin   # -> dist/fitaily-agent-plugin.zip
+pnpm build:agent-plugin          # -> dist/fitaily-agent-plugin.zip (portable)
+pnpm build:agent-plugin:openai   # -> dist/fitaily-agent-plugin-openai.zip (OpenAI)
 ```
 
 The ZIP contains only distribution files — `plugin.json`, `mcp.json`, `skills/<name>/SKILL.md`
-and `assets/` — never server source, tests, `.env` or tokens. The build validates both
-manifests against the 1.0.0 schemas and enforces the Perplexity limits (≤ 32 skills,
+and `assets/` — never server source, tests, `.env`, tokens or adapters. The build validates
+both manifests against the 1.0.0 schemas and enforces the Perplexity limits (≤ 32 skills,
 ≤ 1000 files, ≤ 20 MB unpacked).
+
+The OpenAI variant adds `extensions.com.openai.interface` (logo, website, privacy, terms)
+to `plugin.json` and `extensions["com.openai"].auth` (OAuth + DCR) to `mcp.json`. The
+portable ZIP stays free of provider extensions, because the Agent Plugins MCP schema
+rejects unknown server fields.
+
+Verify a package, and optionally the live endpoint/OAuth discovery:
+
+```bash
+pnpm verify:agent-plugin --live
+pnpm verify:agent-plugin:openai --live
+```
 
 **Perplexity / ChatGPT / Claude / Gemini CLI**: import `dist/fitaily-agent-plugin.zip`
 (or the GitHub repo) as a plugin/connector. The package declares the remote

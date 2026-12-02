@@ -1,40 +1,44 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
 const DIST = join(ROOT, "dist");
 const OUT = join(DIST, "fitaily-agent-plugin.zip");
+const OUT_OPENAI = join(DIST, "fitaily-agent-plugin-openai.zip");
 const PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
 const MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json";
 
-function runBuild(): { stdout: string; status: number } {
+function runBuild(args: string[] = []): { stdout: string; status: number } {
   try {
-    const stdout = execFileSync("node", ["scripts/build-agent-plugin.mjs"], { cwd: ROOT, encoding: "utf8" });
+    const stdout = execFileSync("node", ["scripts/build-agent-plugin.mjs", ...args], {
+      cwd: ROOT,
+      encoding: "utf8",
+    });
     return { stdout, status: 0 };
   } catch (e) {
     return { stdout: (e.stdout ?? "") + (e.stderr ?? ""), status: e.status ?? 1 };
   }
 }
 
-function zipEntries(): string[] {
-  return execFileSync("unzip", ["-Z1", OUT], { encoding: "utf8" }).trim().split("\n");
+function zipEntries(file = OUT): string[] {
+  return execFileSync("unzip", ["-Z1", file], { encoding: "utf8" }).trim().split("\n");
 }
 
-function zipJson(entry: string): Record<string, unknown> {
-  return JSON.parse(execFileSync("unzip", ["-p", OUT, entry], { encoding: "utf8" }));
+function zipJson(file: string, entry: string): Record<string, any> {
+  return JSON.parse(execFileSync("unzip", ["-p", file, entry], { encoding: "utf8" }));
 }
 
-describe("agent plugin package", () => {
+function fitailyServer(file: string): Record<string, any> {
+  return zipJson(file, "mcp.json").mcpServers.fitaily;
+}
+
+describe("portable agent plugin package", () => {
   beforeAll(() => {
     mkdirSync(DIST, { recursive: true });
     const { status, stdout } = runBuild();
     if (status !== 0) throw new Error(`build failed:\n${stdout}`);
-  });
-
-  afterAll(() => {
-    rmSync(OUT, { force: true });
   });
 
   it("produces a ZIP at dist/fitaily-agent-plugin.zip", () => {
@@ -54,14 +58,21 @@ describe("agent plugin package", () => {
   });
 
   it("declares the canonical Agent Plugins 1.0.0 schemas in the shipped ZIP", () => {
-    expect(zipJson("plugin.json").$schema).toBe(PLUGIN_SCHEMA);
-    expect(zipJson("mcp.json").$schema).toBe(MCP_SCHEMA);
+    expect(zipJson(OUT, "plugin.json").$schema).toBe(PLUGIN_SCHEMA);
+    expect(zipJson(OUT, "mcp.json").$schema).toBe(MCP_SCHEMA);
   });
 
   it("points the MCP server at the public HTTPS endpoint via streamable-http", () => {
-    const server = (zipJson("mcp.json").mcpServers as Record<string, Record<string, string>>).fitaily;
+    const server = fitailyServer(OUT);
     expect(server.type).toBe("streamable-http");
     expect(server.url).toBe("https://mcp.fitaily.com/mcp");
+  });
+
+  it("keeps the portable mcp.json free of provider-specific extensions", () => {
+    const server = fitailyServer(OUT);
+    expect(server.extensions).toBeUndefined();
+    expect(server.oauth).toBeUndefined();
+    expect(server.headers).toBeUndefined();
   });
 
   it("excludes server source, tests, scripts and dev files", () => {
@@ -90,6 +101,25 @@ describe("agent plugin package", () => {
     if (match) expect(Number(match[1])).toBeLessThanOrEqual(1000);
   });
 
+  it("passes the standalone verifier", () => {
+    const stdout = execFileSync("node", ["scripts/verify-agent-plugin.mjs"], { cwd: ROOT, encoding: "utf8" });
+    expect(stdout).toContain("checks passed (portable)");
+  });
+
+  it("rejects provider extensions in the portable mcp.json", () => {
+    const file = join(ROOT, "mcp.json");
+    const original = readFileSync(file, "utf8");
+    const manifest = JSON.parse(original);
+    manifest.mcpServers.fitaily.extensions = { "com.openai": { auth: { type: "oauth" } } };
+    writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`);
+    try {
+      const { status } = runBuild();
+      expect(status).not.toBe(0);
+    } finally {
+      writeFileSync(file, original);
+    }
+  });
+
   it("fails the build when a secret file is present in skills", () => {
     const secret = join(ROOT, "skills", "daily-nutrition", ".env");
     writeFileSync(secret, "SECRET=1");
@@ -100,4 +130,54 @@ describe("agent plugin package", () => {
       rmSync(secret, { force: true });
     }
   });
+});
+
+describe("OpenAI agent plugin variant", () => {
+  beforeAll(() => {
+    mkdirSync(DIST, { recursive: true });
+    const { status, stdout } = runBuild(["--openai"]);
+    if (status !== 0) throw new Error(`OpenAI build failed:\n${stdout}`);
+  });
+
+  it("produces a separate ZIP and keeps the portable package intact", () => {
+    expect(existsSync(OUT_OPENAI)).toBe(true);
+    expect(fitailyServer(OUT).extensions).toBeUndefined();
+    expect(fitailyServer(OUT_OPENAI).extensions).toBeDefined();
+  });
+
+  it("declares OAuth with DCR for OpenAI without secrets", () => {
+    const auth = fitailyServer(OUT_OPENAI).extensions["com.openai"].auth;
+    expect(auth.type).toBe("oauth");
+    expect(auth.client.mode).toBe("dcr");
+    expect(auth.client.clientId).toBeUndefined();
+    expect(JSON.stringify(auth)).not.toMatch(/clientSecret|client_secret|apiKey/i);
+  });
+
+  it("links the logo and website in extensions.com.openai.interface", () => {
+    const ui = zipJson(OUT_OPENAI, "plugin.json").extensions["com.openai"].interface;
+    expect(ui.logo).toBe("./assets/logo.png");
+    expect(ui.composerIcon).toBe("./assets/logo.png");
+    expect(ui.websiteURL).toBe("https://fitaily.com/mcp");
+    expect(ui.privacyPolicyURL).toBe("https://fitaily.com/privacy-policy");
+    expect(ui.termsOfServiceURL).toBe("https://fitaily.com/terms-of-service");
+  });
+
+  it("ships the referenced logo asset", () => {
+    const entries = zipEntries(OUT_OPENAI);
+    expect(entries).toContain("assets/logo.png");
+    expect(entries.some((e) => e === "adapters/" || e.startsWith("adapters/"))).toBe(false);
+  });
+
+  it("passes the standalone OpenAI verifier", () => {
+    const stdout = execFileSync("node", ["scripts/verify-agent-plugin.mjs", "--openai"], {
+      cwd: ROOT,
+      encoding: "utf8",
+    });
+    expect(stdout).toContain("checks passed (openai)");
+  });
+});
+
+afterAll(() => {
+  rmSync(OUT, { force: true });
+  rmSync(OUT_OPENAI, { force: true });
 });
