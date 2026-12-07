@@ -71,10 +71,10 @@
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
     "husky": "^9.1.7",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "supertest": "^7.3.2",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.3",
+    "typescript": "^7.0.2",
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"
   }
