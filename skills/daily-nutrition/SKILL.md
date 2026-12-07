@@ -26,14 +26,27 @@ description: Use when the user asks what they ate today, wants to log or fix a m
 
 ## Workflow — log a meal
 
-1. Resolve the food: if the user names a product, call `search_foods` (`query`, `limit`);
-   never invent a food id or its macros.
+1. Resolve the food: call `search_foods` (`query`, `limit`) for the dish or product. If the
+   dish name has no match, retry with the simpler ingredient name (“scrambled eggs” →
+   “egg”, “jajecznica” → “jajko”). Never invent a food id.
 2. Build the entry: `mealType` (`breakfast|lunch|dinner|snack`), `foodName`, `calories`,
    `protein`, `carbs`, `fat`, optional `servingSize`.
-3. **Show a summary and wait for an explicit “yes”.**
-4. Call `add_meal`. Generate one `clientRequestId` (UUID) per user request and reuse the
+3. **Consent depends on phrasing.** An explicit request to save (“add it to Fitaily”,
+   “log this”, “zapisz”, “dodaj”) is consent: call `add_meal` without asking for permission
+   again. A passive mention (“I had scrambled eggs for breakfast”) is not a save request:
+   propose the entry and save only after the user agrees.
+4. **Collect missing details in one message.** Ask for every missing fact at once — meal
+   type, portion and fat used — and offer common defaults (2 eggs, 1 slice ≈ 40 g, butter
+   vs oil vs none). Never ask one question per message.
+5. **No catalog match is not a dead end.** If both searches miss, call `estimate_meal` with
+   the full dish description (it consumes the user's AI quota). If that is unavailable, use
+   a standard-nutrition estimate per portion, state the assumption (e.g. “1 egg ≈ 70 kcal”),
+   and label the result as an estimate. A labeled estimate may be used for the entry; an
+   invented catalog id or an unlabeled number may not.
+6. Call `add_meal`. Generate one `clientRequestId` (UUID) per user request and reuse the
    same value on retries so a retry cannot duplicate the meal.
-5. Report the created entry and the updated remaining budget.
+7. Report the created entry, flag any estimated values, and show the updated remaining
+   budget.
 
 ## Workflow — water and goals
 
@@ -47,8 +60,10 @@ description: Use when the user asks what they ate today, wants to log or fix a m
 1. Use `get_my_products` to find a product and its id before editing or deleting it.
 2. For a new product, collect its name, base unit (`g`, `ml`, etc.) and nutrition per
    100 g/ml; ask the user for missing values instead of guessing.
-3. Show the product name and changed fields, then wait for explicit confirmation before
-   `create_my_product`, `update_my_product` or `delete_my_product`.
+3. An explicit request to save the product is consent: call `create_my_product` after
+   collecting only the missing details. Otherwise show the product name and changed fields
+   and wait for confirmation. `update_my_product` and `delete_my_product` always need an
+   explicit confirmation.
 
 ## Tool cheat sheet
 
@@ -59,6 +74,7 @@ description: Use when the user asks what they ate today, wants to log or fix a m
 | `get_nutrition_goals`    | current calorie/macro goals         | —                                                                                                                |
 | `update_nutrition_goals` | change goals                        | `dailyCaloriesGoal?`, `proteinGoal?`, `carbsGoal?`, `fatGoal?`                                                   |
 | `search_foods`           | find a product before logging       | `query` (2–120), `limit?`                                                                                        |
+| `estimate_meal`          | AI estimate for a dish/no match     | `description`, `language?` (pl/en); uses the AI quota                                                            |
 | `add_meal`               | log a meal                          | `mealType`, `foodName`, `calories`, `protein`, `carbs`, `fat`, `servingSize?`, `date?` (ISO), `clientRequestId?` |
 | `update_meal`            | fix an entry                        | `id` + any changed field                                                                                         |
 | `delete_meal`            | remove an entry                     | `id`                                                                                                             |
@@ -72,8 +88,11 @@ description: Use when the user asks what they ate today, wants to log or fix a m
 
 ## Guardrails
 
-- Macros are **required** for `add_meal` and must come from the user, the label/photos, or
-  `search_foods` — never from imagination.
+- Macros for `add_meal` come from the user, the label/photos, `search_foods`, `estimate_meal`
+  (AI, labeled) or a standard nutrition estimate that is clearly labeled as an estimate —
+  never from imagination and never a fabricated catalog id.
+- When details are missing, ask for all of them in one message with defaults; do not
+  serialize the conversation into one question per turn.
 - One meal = one entry. Do not split a dish unless the user asks.
 - Use the user's timezone for “today”; pass dates as `YYYY-MM-DD`.
 - Deleting is destructive: quote the entry (`foodName`, kcal, meal type) before asking.
@@ -95,5 +114,13 @@ description: Use when the user asks what they ate today, wants to log or fix a m
 have breakfast (520) and lunch (650), plus one snack (250). Want a high-protein dinner idea?”
 
 **User:** “Log 200 g Greek yogurt, 130 kcal, 20 g protein, 8 g carbs, 3 g fat.”
-**Assistant:** “I'll add Greek yogurt (200 g) to breakfast: 130 kcal, P20 / C8 / F3. Save?”
-→ after “yes”: `add_meal` with `mealType: "breakfast"` and a fresh `clientRequestId`.
+**Assistant:** every value is given, so the request to log is the consent: calls `add_meal`
+with `mealType: "breakfast"` and a fresh `clientRequestId`, then reports the entry and the
+updated remaining budget — no second “yes”.
+
+**User:** “I had scrambled eggs with bread for breakfast.”
+**Assistant:** treats it as a proposal and asks once: “How many eggs, how many slices of
+bread, and what fat — butter, oil or none?” → user: “3 eggs, 1 slice, butter” → resolves
+what it can with `search_foods`, falls back to labeled standard estimates if a product is
+missing, then: “3 eggs + 1 slice + ~10 g butter, breakfast ≈ 420 kcal, P24 / C22 / F26
+(eggs estimated). Add it?” → after “yes”: `add_meal`.

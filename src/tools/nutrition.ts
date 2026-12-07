@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { randomUUID } from "crypto";
-import { fitailyGet, fitailySend } from "../api/fitaily-client.js";
+import { fitailyGet, fitailySend, FitailyApiError } from "../api/fitaily-client.js";
 import { listOf, type MealSuggestion, type MealSuggestions, type NutritionGoals } from "../api/types.js";
 import type { CreatedEntity } from "../api/types.js";
 import type { McpAuth } from "../auth/verify.js";
@@ -14,6 +14,7 @@ import {
   DeleteMealInput,
   UpdateNutritionGoalsInput,
   SuggestMealInput,
+  EstimateMealInput,
 } from "../schemas/common.js";
 import { JsonObjectOutput, jsonResult } from "../utils/result.js";
 
@@ -35,6 +36,25 @@ interface MealEntry {
   fat: number;
   servingSize?: string | null;
   date?: string;
+}
+
+interface AnalyzeFoodItem {
+  name?: string;
+  portion?: string;
+  calories?: number;
+  protein?: number;
+  carbs?: number;
+  fat?: number;
+}
+
+interface AnalyzeFoodResponse {
+  foodItems?: AnalyzeFoodItem[];
+  total?: {
+    calories?: number;
+    protein?: number;
+    carbs?: number;
+    fat?: number;
+  };
 }
 
 /** yyyy-MM-dd plus N days (for half-open backend ranges). */
@@ -185,6 +205,53 @@ export function registerNutritionTools(server: McpServer, auth: McpAuth, accessT
   );
 
   server.registerTool(
+    "estimate_meal",
+    {
+      title: "Estimate a meal with AI",
+      description:
+        "READ: AI nutrition estimate from a free-text meal description, for mixed dishes or when search_foods has no match. Returns per-item and total kcal/macros. This is an estimate, not catalog data — label it as such and never treat it as a product id. It consumes the user's AI analysis quota, so use it only after the catalog misses.",
+      inputSchema: EstimateMealInput,
+      outputSchema: JsonObjectOutput,
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+    },
+    async (input: z.infer<typeof EstimateMealInput>) => {
+      requireScope(auth, "nutrition:read");
+      try {
+        const res = await fitailySend<AnalyzeFoodResponse>(accessToken, "POST", "/analyze-food-text", {
+          description: input.description,
+          language: input.language,
+        });
+        const items = Array.isArray(res?.foodItems) ? res.foodItems : [];
+        return jsonResult({
+          is_estimate: true,
+          items: items.map((item) => ({
+            name: item.name ?? null,
+            portion: item.portion ?? null,
+            kcal: item.calories ?? 0,
+            protein_g: item.protein ?? 0,
+            carbs_g: item.carbs ?? 0,
+            fat_g: item.fat ?? 0,
+          })),
+          totals: {
+            kcal: res?.total?.calories ?? 0,
+            protein_g: res?.total?.protein ?? 0,
+            carbs_g: res?.total?.carbs ?? 0,
+            fat_g: res?.total?.fat ?? 0,
+          },
+        });
+      } catch (error) {
+        if (error instanceof FitailyApiError && (error.status === 403 || error.status === 429)) {
+          throw new Error(
+            "AI meal analysis is unavailable for this account (email verification, plan or monthly limit). Estimate manually from standard nutrition values and label it as an estimate.",
+            { cause: error },
+          );
+        }
+        throw error;
+      }
+    },
+  );
+
+  server.registerTool(
     "update_nutrition_goals",
     {
       title: "Update nutrition goals",
@@ -205,7 +272,7 @@ export function registerNutritionTools(server: McpServer, auth: McpAuth, accessT
     {
       title: "Log a meal",
       description:
-        "WRITE: log a meal. Ask the user to confirm first (dish, meal type, macros). Macros are required — look them up with search_foods, never invent them. clientRequestId: generate once per user request (uuid) and reuse it if you retry, so a retry never duplicates the meal.",
+        "WRITE: log a meal. An explicit request to add/log/save the meal is consent — call it without asking for permission again. If the user merely mentions what they ate, propose the entry and wait for agreement. Ask for all missing details (portion, meal type, macros) in one message, never one at a time. Macros are required — look them up with search_foods; if the catalog has no match, retry with the simpler ingredient name, then call estimate_meal (AI, uses the user's quota) or use a clearly labeled standard-nutrition estimate. Never invent a food id. clientRequestId: generate once per user request (uuid) and reuse it if you retry, so a retry never duplicates the meal.",
       inputSchema: AddMealInput,
       outputSchema: JsonObjectOutput,
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },

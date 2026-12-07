@@ -81,7 +81,7 @@ function wire(
 describe("tool and starter prompt metadata", () => {
   it("gives all tools a title and explicit behavior annotations", () => {
     wire();
-    expect(definitions.size).toBe(83);
+    expect(definitions.size).toBe(84);
     for (const [name, definition] of definitions) {
       expect(definition.title?.trim(), name).toBeTruthy();
       expect(definition.annotations, name).toBeDefined();
@@ -93,7 +93,7 @@ describe("tool and starter prompt metadata", () => {
       .filter(([, definition]) => definition.annotations?.openWorldHint === true)
       .map(([name]) => name)
       .sort();
-    expect(openWorld).toEqual(["create_recipe", "rate_recipe", "update_recipe"]);
+    expect(openWorld).toEqual(["create_recipe", "estimate_meal", "rate_recipe", "update_recipe"]);
     const destructiveWrites = [...definitions]
       .filter(
         ([, definition]) =>
@@ -689,6 +689,33 @@ describe("meal suggestions", () => {
     const out = await handlers.get("suggest_meal")!({ mealType: "dinner", date: "2026-10-19" });
     expect(out.content[0].text).toContain("Kurczak");
     expect(calls[0].url).toContain("mealType=dinner");
+  });
+});
+
+describe("meal estimation", () => {
+  it("estimate_meal posts the description and maps the AI totals", async () => {
+    wire();
+    stubFetch({
+      "/analyze-food-text": {
+        foodItems: [{ name: "Jajecznica", portion: "3 jajka", calories: 280, protein: 18, carbs: 1, fat: 22 }],
+        total: { calories: 280, protein: 18, carbs: 1, fat: 22 },
+      },
+    });
+    const out = await handlers.get("estimate_meal")!({ description: "jajecznica z 3 jajek", language: "pl" });
+    expect(calls[0].method).toBe("POST");
+    expect(calls[0].url).toContain("/analyze-food-text");
+    expect(calls[0].body).toMatchObject({ description: "jajecznica z 3 jajek", language: "pl" });
+    const body = JSON.parse(out.content[0].text);
+    expect(body.is_estimate).toBe(true);
+    expect(body.totals.kcal).toBe(280);
+    expect(body.items[0].name).toBe("Jajecznica");
+  });
+
+  it("estimate_meal requires the nutrition:read scope", async () => {
+    wire("training:read");
+    await expect(handlers.get("estimate_meal")!({ description: "jajecznica" })).rejects.toMatchObject({
+      status: 403,
+    });
   });
 });
 

@@ -24,7 +24,8 @@ description: Use when … Replace this with the trigger condition, the user goal
 
 1. Read the minimum context first (`…`).
 2. Show the user what you are about to do.
-3. For writes: **wait for an explicit “yes”**.
+3. For writes: an explicit “add/log/save” request is consent — ask only for missing details;
+   passive mentions, edits and deletes need an explicit “yes”.
 4. Call the tool, then read the result back.
 
 ## Tool cheat sheet

@@ -324,6 +324,11 @@ export const SuggestMealInput = z.object({
   limit: z.number().int().min(1).max(10).optional(),
 });
 
+export const EstimateMealInput = z.object({
+  description: z.string().min(3).max(1000),
+  language: z.enum(["pl", "en"]).optional(),
+});
+
 // ---------------------------------------------------------------------------
 // Diet plans
 // ---------------------------------------------------------------------------

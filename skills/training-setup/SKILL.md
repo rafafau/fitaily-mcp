@@ -20,7 +20,9 @@ description: Use when the user wants to log a cardio session, create or edit a s
 
 1. Collect `type` (run, ride, walk…), `name`, `durationMin`, optional `distanceKm`,
    `caloriesBurned`, `date` (ISO).
-2. Show a one-line summary and wait for confirmation.
+2. An explicit “add/log it” request is consent: ask only for missing details and call
+   `log_activity`. If the user only described the session, show a one-line summary and wait
+   for confirmation.
 3. `log_activity`. Strength sessions cannot be created here — say so and point to the app.
 
 ## Workflow — create a strength template

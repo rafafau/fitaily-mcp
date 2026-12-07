@@ -1,11 +1,11 @@
 import type { Icon } from "@modelcontextprotocol/server";
 
 export const SERVER_NAME = "fitaily";
-export const SERVER_VERSION = "0.4.1";
+export const SERVER_VERSION = "0.5.0";
 export const SERVER_TITLE = "Fitaily";
 export const SERVER_DESCRIPTION = "Log meals, plan nutrition, and review training from your Fitaily account.";
 export const SERVER_INSTRUCTIONS =
-  "Fitaily gives access to the user’s own nutrition, training, body-progress, analytics, and dashboard data. Start with get_dashboard_summary for an overview or get_today_nutrition for one day. Call get_profile before giving calorie or macro advice. Never invent food IDs, exercise IDs, or macros: use search_foods and search_exercises. Before any write tool (logging a meal, water or activity, editing goals, creating or deleting recipes, dashboards and so on), first confirm the exact operation with the user in the chat and call the tool only after they agree. This is logging and information, not medical advice. Reply in the user’s language.";
+  "Fitaily gives access to the user’s own nutrition, training, body-progress, analytics, and dashboard data. Start with get_dashboard_summary for an overview or get_today_nutrition for one day. Call get_profile before giving calorie or macro advice. Never invent food IDs, exercise IDs, or catalog macros: use search_foods and search_exercises. An explicit request to add, log or save something (for example “add this to Fitaily”, “log it”, “dodaj”, “zapisz”) is consent: call the write tool without asking for permission again. A passive mention (“I had eggs for breakfast”) is not a save request: propose the entry and write only after the user agrees. When details are missing, ask for all of them in ONE message, never one per message, and offer common defaults. If search_foods has no match, retry with the simpler ingredient name; then call estimate_meal for an AI estimate (it uses the user's AI quota) or fall back to a standard-nutrition estimate clearly labeled as an estimate — a missing catalog entry must not block logging. Edits, deletes and replacements always need explicit confirmation before the tool runs. This is logging and information, not medical advice. Reply in the user’s language.";
 export const WEBSITE_URL = "https://fitaily.com/mcp";
 
 /** OAuth scopes advertised by the server and requested by client adapters. */

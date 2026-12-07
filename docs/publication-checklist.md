@@ -5,7 +5,7 @@ Wymagania sprawdzone 2026-11-11. Główna ścieżka z tego planu to **Anthropic 
 ## Anthropic Connectors Directory — wymagania
 
 - [x] Zdalny endpoint HTTPS: `https://mcp.fitaily.com/mcp`; Streamable HTTP i OAuth 2.0.
-- [x] Wszystkie 83 narzędzia mają `title` i adnotacje `readOnlyHint` / `destructiveHint`; nazwy mieszczą się w limicie 64 znaków.
+- [x] Wszystkie 84 narzędzia mają `title` i adnotacje `readOnlyHint` / `destructiveHint`; nazwy mieszczą się w limicie 64 znaków.
 - [x] Serwer udostępnia 10 promptów startowych przez `prompts/list`.
 - [ ] Sprawdzić narzędzia w Claude jako własny konektor i przez MCP Inspector; w portalu potwierdzić samodzielne przetestowanie każdego narzędzia.
 - [ ] Przygotować publiczną dokumentację, politykę prywatności, kontakt wsparcia, ikonę i kompletne konto testowe z danymi posiłków, treningów oraz pomiarów.
@@ -19,13 +19,13 @@ Wymagania sprawdzone 2026-11-11. Główna ścieżka z tego planu to **Anthropic 
 
 - Nazwa: **Fitaily**
 - One-liner: **Log meals, plan nutrition, and review training with your Fitaily data.**
-- Opis: **Connect your Fitaily account to Claude to review nutrition, meals, hydration, recipes, training, body measurements, progress, dashboards and saved agent preferences. Choose read-only or read-and-write access during OAuth. The MCP server does not store prompts, tool results, or health records. Write actions are confirmed by you in the chat before saving, and the connected assistant receives the data returned for your requests. MCP access logs contain HTTP method, path, status, and duration only. Sign in with an existing Fitaily account. This is a logging and information service, not medical advice.**
+- Opis: **Connect your Fitaily account to Claude to review nutrition, meals, hydration, recipes, training, body measurements, progress, dashboards and saved agent preferences. Choose read-only or read-and-write access during OAuth. The MCP server does not store prompts, tool results, or health records. Write actions follow your phrasing: an explicit “add/log this” request is saved after any missing details are supplied, while passive mentions, edits and deletes are confirmed by you in the chat before saving, and the connected assistant receives the data returned for your requests. MCP access logs contain HTTP method, path, status, and duration only. Sign in with an existing Fitaily account. This is a logging and information service, not medical advice.**
 - Dokumentacja: `https://fitaily.com/mcp`
 - Polityka prywatności: `https://fitaily.com/privacy-policy` (wymaga aktualizacji o przepływ przez konektory AI i logi MCP przed zgłoszeniem).
 - Kontakt wsparcia: `info@fitaily.com`
 - Ikona: istniejące logo Fitaily 512×512; sprawdzić dostępność URL przed zgłoszeniem.
 - Dane zdrowotne osobowe: **tak** — konektor może zwracać wagę, pomiary i dane żywieniowe/treningowe.
-- Zakupy/płatności przez MCP: **do potwierdzenia przez właściciela**; w aktualnych 83 narzędziach nie ma płatności ani zakupów.
+- Zakupy/płatności przez MCP: **do potwierdzenia przez właściciela**; w aktualnych 84 narzędziach nie ma płatności ani zakupów.
 
 Claude wymaga zrzutów karuzeli 3–5 PNG o szerokości co najmniej 1000 px tylko wtedy, gdy serwer publikuje interaktywną aplikację MCP z UI. Fitaily MCP jest obecnie serwerem narzędziowym, więc te zrzuty nie są wymogiem jego wpisu; mogą być materiałem promocyjnym. Lista promptów serwera synchronizuje się automatycznie w portalu. Formalny krok testowy wymaga uruchomienia każdego narzędzia, nie tylko promptów przykładowych.
 

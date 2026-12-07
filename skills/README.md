@@ -43,7 +43,9 @@ marketplace command, publish the repository and point it at `skills/`.
 - `name` must match the directory and be lowercase-hyphenated.
 - `description` must say **when** to use the skill (start with “Use when…”) and name the
   scopes it needs.
-- Every write step has an explicit “show a summary → wait for confirmation → call” step.
+- Every write step says what needs consent: an explicit “add/log/save this” request is
+  enough (ask only for missing details); passive mentions, edits, deletes and replacements
+  wait for confirmation.
 - Reference tools with their exact names; `pnpm validate:skills` fails on unknown names.
 - Link to [docs/tools.md](https://github.com/rafafau/fitaily-mcp/blob/main/docs/tools.md)
   for full arguments instead of copying the whole schema.

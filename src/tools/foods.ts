@@ -14,7 +14,7 @@ export function registerFoodTools(server: McpServer, auth: McpAuth, accessToken:
     {
       title: "Search foods",
       description:
-        "Search the food catalog by name (per-100g macros, servings). Call this before add_meal when the user names a product instead of giving macros.",
+        "Search the food catalog by name (per-100g macros, servings). Call this before add_meal when the user names a product instead of giving macros. If a dish name has no match, retry with the simpler ingredient name (e.g. “scrambled eggs” → “egg”); no result does not block logging — call estimate_meal (AI, uses the user's quota) or estimate from standard nutrition values and label it as an estimate.",
       inputSchema: FoodSearchInput,
       outputSchema: JsonObjectOutput,
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },

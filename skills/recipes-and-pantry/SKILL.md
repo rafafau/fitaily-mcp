@@ -30,9 +30,10 @@ description: Use when the user wants recipe ideas from the Fitaily catalog, to s
 1. Collect: `name`, `prepTimeMinutes`, `cookTimeMinutes`, `servings`, at least one
    ingredient (`productName`, `amount`, `unit`) and one step (`instruction`).
 2. Per-100 g macros on ingredients are optional but make the recipe nutrition-complete.
-3. Show the full draft and **wait for confirmation**.
+3. An explicit request to create the recipe is consent; otherwise show the full draft and
+   **wait for confirmation**.
 4. `create_recipe`; for edits send only changed fields (`update_recipe`) — `ingredients` and
-   `steps` replace the whole list.
+   `steps` replace the whole list, so confirm edits first.
 5. Deleting (`delete_recipe`) is destructive: confirm with the recipe name.
 
 ## Workflow — fridge and shopping list

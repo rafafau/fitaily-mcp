@@ -25,7 +25,8 @@ description: Use when the user asks what to eat next, how to fit their remaining
    `maxCalories`, `minProtein`, `maxTotalTimeMin`, `tags`.
 3. Present 2–3 options with kcal + macros per serving and why they fit. Do not log anything
    unless the user asks.
-4. If the user picks one, hand off to `daily-nutrition` (confirm, then `add_meal`).
+4. If the user picks one, hand off to `daily-nutrition`: call `add_meal` directly if they
+   already asked to save it, otherwise confirm first.
 
 ## Workflow — generate a diet plan
 

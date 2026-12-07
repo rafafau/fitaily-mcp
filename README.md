@@ -5,7 +5,7 @@
 [![Node](https://img.shields.io/badge/node-%3E%3D24-brightgreen.svg)](package.json)
 
 Remote [Model Context Protocol](https://modelcontextprotocol.io) server that exposes the
-Fitaily nutrition, training, progress, dashboard and agent-memory APIs as **83 tools** over Streamable HTTP.
+Fitaily nutrition, training, progress, dashboard and agent-memory APIs as **84 tools** over Streamable HTTP.
 
 ## Connect in 30 seconds
 
@@ -20,7 +20,7 @@ the [quickstart](docs/quickstart.md):
 | Gemini CLI              | [quickstart → Gemini CLI](docs/quickstart.md#gemini-cli) |
 | Cursor / VS Code / OpenCode | [quickstart → Cursor / VS Code](docs/quickstart.md#cursor--vs-code) |
 
-Read-only by default; every write is confirmed in the chat before it runs.
+Read-only by default; explicit “add/log this” requests are saved directly, edits and deletes are confirmed in the chat.
 
 ---
 
@@ -74,7 +74,7 @@ pnpm dev
 
 ```bash
 curl -s http://localhost:3091/health
-# {"success":true,"service":"fitaily","version":"0.4.1","timestamp":"…"}
+# {"success":true,"service":"fitaily","version":"0.5.0","timestamp":"…"}
 ```
 
 To exercise `/mcp` locally you need a token minted for this resource. Load the same
@@ -157,7 +157,7 @@ Use a dedicated test account, not a personal one. The test client must allow
 **Installing the plugin does not log you in.** After import, connect the Fitaily connector
 and complete the OAuth consent screen once; the client discovers the authorization server
 and registers itself dynamically (DCR). Grant only the scopes you need — reads work with
-`*:read`, writes require `*:write` and an explicit confirmation in the agent.
+`*:read`, writes require `*:write`; saving an entry you explicitly asked to add happens directly, while edits and deletes are confirmed in the agent.
 
 ## Client adapters
 
@@ -216,9 +216,12 @@ The server pins `HS256`, checks `aud`, and verifies `iss` when the claim is pres
 A `401` response carries `WWW-Authenticate: Bearer resource_metadata="…"` so clients can
 find the authorization server. Missing scopes return `403 Missing scope: <scope>`.
 
-**Writes are confirmed in the chat.** Before any mutating call the assistant shows the
-exact operation (tool and values) and waits for the user's approval in the conversation;
-only then does it call the tool, which runs the handler immediately. The write scopes
+**Writes follow how you phrase the request.** An explicit request to add something (“add
+this meal to Fitaily”, “log 500 ml of water”) is consent: the assistant asks only for
+missing details (portion, meal type, macros) and then calls the tool. A passive mention (“I
+had eggs for breakfast”) is treated as a proposal — the assistant asks what is missing and
+saves only after you agree. Edits, deletes and replacements are always confirmed before
+they run, and the handler executes immediately once called. The write scopes
 (`nutrition:write`, `training:write`, `progress:write`, `dashboards:write`, `agent:write`)
 are still required at sign-in. See the [agents and confirmations guide](https://fitaily.com/docs/agents/en).
 
@@ -281,7 +284,7 @@ src/
   api/         fetch wrapper for the Fitaily API
   auth/        JWT verification + scope checks
   schemas/     zod input schemas shared by all tools
-  tools/       one file per domain (83 tools)
+  tools/       one file per domain (84 tools)
   config.ts    env parsing
   server.ts    express app, OAuth discovery, /mcp
 tests/         vitest + supertest

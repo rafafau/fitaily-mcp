@@ -11,9 +11,9 @@ export const STARTER_PROMPTS = [
   {
     name: "log_a_meal",
     title: "Log a meal",
-    description: "Find catalog foods, prepare a meal entry, and ask before saving it.",
-    tools: ["search_foods", "add_meal"],
-    text: "Help me log this meal in Fitaily: [describe the meal]. Use search_foods to find products and their macros; never invent food IDs or macros. Show a short summary with the meal type, portions, and totals, then wait for my explicit “yes” before calling add_meal. If an item is missing from the catalog and I have not provided its macros, ask me for them. Reply in the user's language.",
+    description: "Find catalog foods, build the meal entry, and save it when I ask to log it.",
+    tools: ["search_foods", "estimate_meal", "add_meal"],
+    text: "Help me log this meal in Fitaily: [describe the meal]. Use search_foods to find products and their macros; never invent food IDs or macros. If the catalog has no match, retry with the simpler ingredient name, then use estimate_meal for an AI estimate (it uses my AI quota) or a clearly labeled standard-nutrition estimate. Because I asked you to log it, that is my consent: ask only for missing details, then call add_meal without a separate confirmation. If I only mention what I ate without asking to save it, show a short summary with the meal type, portions and totals and wait for my explicit “yes” first. Reply in the user's language.",
   },
   {
     name: "weekly_nutrition_review",

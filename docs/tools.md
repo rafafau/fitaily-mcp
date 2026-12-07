@@ -1,13 +1,14 @@
 # Tool reference
 
-All 83 tools exposed by Fitaily MCP, grouped the same way as the source in
+All 84 tools exposed by Fitaily MCP, grouped the same way as the source in
 `src/tools/`. The table is the single source of truth for tool names: the
 `docs/tools.md` test fails when a tool is added or renamed without updating
 this file.
 
 **Kind** — `read` never mutates data; `write` creates or updates; `destructive`
-deletes or replaces existing data. Every write tool is confirmed in the chat: the
-assistant shows the exact operation and waits for the user's approval before calling it.
+deletes or replaces existing data. An explicit “add/log/save this” request is consent:
+the assistant asks only for missing details and then calls the tool. Passive mentions,
+edits, deletes and replacements are confirmed in the chat before the tool runs.
 
 **Scopes** — `nutrition:*` covers meals, water, foods, recipes, diet plans,
 pantry and profile; `training:*` covers activities, workout templates, the
@@ -27,8 +28,8 @@ covers private dashboard access.
   to guess.
 - Agent memory has two categories: `preference` and `context`. Saving the same
   key updates its value; users can list and delete their entries. Only the
-  authenticated owner can access them, and write operations are confirmed in the
-  chat like other mutations.
+  authenticated owner can access them. Saves happen only when the user explicitly asks;
+  deletes are confirmed in the chat like other destructive mutations.
 - Every result is a JSON object returned twice: as `content[0].text` (the wire
   format for text-only clients) and as `structuredContent` for clients that
   parse tool output. All tools share one `outputSchema` (`type: object`)
@@ -45,8 +46,9 @@ covers private dashboard access.
 | `get_meal_history` | Meal entries over a date range, optionally filtered by meal type. | `nutrition:read` | read |
 | `get_nutrition_goals` | Current daily calorie and macro goals. | `nutrition:read` | read |
 | `suggest_meal` | What to eat next for a given meal type: the backend splits the remaining daily budget across meals and ranks candidates from the user's history, recipes and products. Returns projected macros and a match score; falls back to recipes when nothing fits. | `nutrition:read` | read |
+| `estimate_meal` | READ: AI nutrition estimate from a free-text meal description, for mixed dishes or when `search_foods` has no match. Returns per-item and total kcal/macros. It is an estimate, not catalog data, and consumes the user's AI analysis quota. | `nutrition:read` | read |
 | `update_nutrition_goals` | WRITE: change daily calorie/macro goals. Confirm the new numbers with the user first. | `nutrition:write` | write |
-| `add_meal` | WRITE: log a meal. Ask the user to confirm first (dish, meal type, macros). Macros are required — look them up with search_foods, never invent them. clientRequestId: generate once per user request (uuid) and reuse it if you retry, so a retry never duplicates the meal. | `nutrition:write` | write |
+| `add_meal` | WRITE: log a meal. An explicit add/log/save request is consent — call it without asking again. A passive mention of what was eaten is a proposal, not a save request. Ask for all missing details in one message. Macros come from `search_foods`, `estimate_meal`, the user, or a clearly labeled standard-nutrition estimate when the catalog has no match; never invent a food id. clientRequestId: generate once per user request (uuid) and reuse it if you retry, so a retry never duplicates the meal. | `nutrition:write` | write |
 | `update_meal` | WRITE: edit a logged meal by id (from get_today_nutrition/get_meal_history). Confirm with the user first. | `nutrition:write` | write |
 | `delete_meal` | WRITE: delete a logged meal by id. Confirm with the user first. | `nutrition:write` | destructive |
 
@@ -54,10 +56,10 @@ covers private dashboard access.
 
 | Tool | What it does | Scope | Kind |
 |---|---|---|---|
-| `search_foods` | Search the food catalog by name (per-100g macros, servings). Call this before add_meal when the user names a product instead of giving macros. | `nutrition:read` | read |
+| `search_foods` | Search the food catalog by name (per-100g macros, servings). Call this before add_meal when the user names a product instead of giving macros. If a dish name misses, retry with the simpler ingredient; no match does not block logging — call `estimate_meal` or estimate and label it. | `nutrition:read` | read |
 | `get_food_by_barcode` | Look up a product by barcode (per-100g macros). | `nutrition:read` | read |
 | `get_my_products` | List products created by the user, including per-100g/ml nutrition; use ids from this list for edits or deletion. | `nutrition:read` | read |
-| `create_my_product` | WRITE: save a product to the user's private catalog. Nutrition values are per 100 g or ml; confirm the details first. | `nutrition:write` | write |
+| `create_my_product` | WRITE: save a product to the user's private catalog. Nutrition values are per 100 g or ml; an explicit add request is consent, otherwise confirm the details first. | `nutrition:write` | write |
 | `update_my_product` | WRITE: edit a product created by the user by id. Only changed fields are needed; existing details are preserved. Confirm first. | `nutrition:write` | write |
 | `delete_my_product` | WRITE: permanently delete a product created by the user. Confirm its name before deleting. | `nutrition:write` | destructive |
 
@@ -83,7 +85,7 @@ covers private dashboard access.
 | `get_favorite_recipes` | Recipes the user marked as favorites. | `nutrition:read` | read |
 | `favorite_recipe` | WRITE: add or remove a recipe from favorites. Set favorite=false to remove (defaults to true). Confirm with the user first. | `nutrition:write` | write |
 | `rate_recipe` | WRITE: rate a public recipe 1–5 stars (updates an existing rating). You cannot rate your own recipes. Confirm with the user first. | `nutrition:write` | write |
-| `create_recipe` | WRITE: save a recipe to the user's library. Confirm the whole recipe with the user first. Ingredients need amount+unit; include per-100g macros when you know them so the app can compute nutrition. | `nutrition:write` | write |
+| `create_recipe` | WRITE: save a recipe to the user's library. An explicit create request is consent, otherwise confirm the whole recipe first. Ingredients need amount+unit; include per-100g macros when you know them so the app can compute nutrition. | `nutrition:write` | write |
 | `update_recipe` | WRITE: edit a recipe by id. Send only the fields that change; ingredients/steps replace the whole list. Confirm with the user first. | `nutrition:write` | write |
 | `delete_recipe` | WRITE: delete a recipe from the user's library. Confirm with the user first. | `nutrition:write` | destructive |
 

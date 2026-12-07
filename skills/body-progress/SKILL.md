@@ -32,7 +32,8 @@ description: Use when the user asks about weight or body measurements, goal prog
 
 1. Collect at least one of `weight` (kg), `bodyFat` (%), `muscleMass` (kg), optional `date`
    (ISO) and `notes`.
-2. Show the value with unit and wait for confirmation.
+2. An explicit “add/save” request is consent; otherwise show the value with unit and wait
+   for confirmation.
 3. `add_measurement`.
 
 ## Workflow — goals

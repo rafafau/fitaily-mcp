@@ -6,7 +6,8 @@ automatically (OAuth 2.1 + PKCE + dynamic client registration), so you never nee
 client ID or secret.
 
 > **Read-only by default.** You choose read-only or read-and-write on the Fitaily
-> consent screen. Every write is confirmed in the chat before it runs.
+> consent screen. An explicit “add/log this” request is saved after any missing details
+> are supplied; passive mentions, edits and deletes are confirmed in the chat first.
 
 ---
 

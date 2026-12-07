@@ -391,7 +391,7 @@ export function registerRecipeTools(server: McpServer, auth: McpAuth, accessToke
     {
       title: "Create a recipe",
       description:
-        "WRITE: save a recipe to the user's library. Confirm the whole recipe with the user first. Ingredients need amount+unit; include per-100g macros when you know them so the app can compute nutrition.",
+        "WRITE: save a recipe to the user's library. An explicit request to create it is consent; otherwise confirm the whole recipe first. Ingredients need amount+unit; include per-100g macros when you know them so the app can compute nutrition.",
       inputSchema: CreateRecipeInput,
       outputSchema: JsonObjectOutput,
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },

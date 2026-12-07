@@ -61,7 +61,7 @@ export function registerProductTools(server: McpServer, auth: McpAuth, accessTok
     {
       title: "Create a saved product",
       description:
-        "WRITE: save a food product to the user's private product catalog. Nutrition values are per 100 g or ml. Confirm the name, unit and macros with the user before saving.",
+        "WRITE: save a food product to the user's private product catalog. Nutrition values are per 100 g or ml. An explicit request to add it is consent: ask only for missing name, unit or macros, and never invent values.",
       inputSchema: CreateMyProductInput,
       outputSchema: JsonObjectOutput,
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
