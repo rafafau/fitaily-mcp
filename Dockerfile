@@ -1,7 +1,7 @@
 # Multi-stage: TS build inside docker (native arch, locked deps via pnpm).
 FROM node:26-alpine AS builder
 WORKDIR /build
-RUN npm install -g pnpm@10
+RUN npm install -g pnpm@12
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY tsconfig.json ./
@@ -11,7 +11,7 @@ RUN pnpm build
 FROM node:26-alpine
 WORKDIR /app
 ENV NODE_ENV=production PORT=3091
-RUN npm install -g pnpm@10
+RUN npm install -g pnpm@12
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --prod --ignore-scripts
 COPY --from=builder /build/dist ./dist
