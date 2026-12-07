@@ -121,7 +121,8 @@ export function registerProgressTools(server: McpServer, auth: McpAuth, accessTo
     "add_measurement",
     {
       title: "Log a measurement",
-      description: "WRITE: log a body measurement (weight and/or composition). Confirm with the user first.",
+      description:
+        "WRITE: log a body measurement (weight and/or composition). An explicit request to log it is consent — call it without asking again; otherwise show the value with unit and wait for agreement.",
       inputSchema: AddMeasurementInput,
       outputSchema: JsonObjectOutput,
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
@@ -137,7 +138,8 @@ export function registerProgressTools(server: McpServer, auth: McpAuth, accessTo
     "add_goal",
     {
       title: "Add a goal",
-      description: "WRITE: create a goal (weight, workouts, custom). Confirm with the user first.",
+      description:
+        "WRITE: create a goal (weight, workouts, custom). An explicit request to add it is consent — call it without asking again; otherwise show the goal and wait for agreement.",
       inputSchema: AddGoalInput,
       outputSchema: JsonObjectOutput,
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },

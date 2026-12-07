@@ -141,7 +141,7 @@ export function registerTrainingTools(server: McpServer, auth: McpAuth, accessTo
     {
       title: "Log an activity",
       description:
-        "WRITE: log a simple cardio/manual activity (run, ride, walk). Confirm with the user first. Strength sessions cannot be created here — one active session per user plus set structure don't fit chat.",
+        "WRITE: log a simple cardio/manual activity (run, ride, walk). An explicit request to log it is consent — call it without asking again; otherwise propose the activity and wait for agreement. Strength sessions cannot be created here — one active session per user plus set structure don't fit chat.",
       inputSchema: LogActivityInput,
       outputSchema: JsonObjectOutput,
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
@@ -207,7 +207,7 @@ export function registerTrainingTools(server: McpServer, auth: McpAuth, accessTo
     {
       title: "Create a workout plan",
       description:
-        'WRITE: create a workout template. Confirm the whole template with the user first. exerciseId values must come from search_exercises — never invent them. reps is a free string (e.g. "8-12").',
+        'WRITE: create a workout template. An explicit request to create it is consent — call it without asking again; otherwise show the whole template and wait for agreement. exerciseId values must come from search_exercises — never invent them. reps is a free string (e.g. "8-12").',
       inputSchema: CreateWorkoutPlanInput,
       outputSchema: JsonObjectOutput,
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },

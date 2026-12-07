@@ -207,7 +207,7 @@ export function registerDietPlanTools(server: McpServer, auth: McpAuth, accessTo
     {
       title: "Activate a diet plan",
       description:
-        "WRITE: make an existing diet plan the active one, optionally from a given start date. Confirm with the user first.",
+        "WRITE: make an existing diet plan the active one, optionally from a given start date. An explicit request to activate it is consent — call it without asking again; otherwise show the plan and start date and wait for agreement.",
       inputSchema: ActivateDietPlanInput,
       outputSchema: JsonObjectOutput,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -238,7 +238,7 @@ export function registerDietPlanTools(server: McpServer, auth: McpAuth, accessTo
     {
       title: "Extend a diet plan",
       description:
-        "WRITE: extend a diet plan by N more days (reuses the plan's template and targets). Confirm with the user first.",
+        "WRITE: extend a diet plan by N more days (reuses the plan's template and targets). An explicit request to extend it is consent — call it without asking again; otherwise show the plan and the new end date and wait for agreement.",
       inputSchema: ExtendDietPlanInput,
       outputSchema: JsonObjectOutput,
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },

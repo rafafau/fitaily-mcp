@@ -38,7 +38,8 @@ export function registerWaterTools(server: McpServer, auth: McpAuth, accessToken
     "log_water",
     {
       title: "Log water",
-      description: "WRITE: log water intake in milliliters. Confirm with the user first.",
+      description:
+        "WRITE: log water intake in milliliters. An explicit request to log it is consent — call it without asking again; otherwise propose the amount and wait for agreement.",
       inputSchema: LogWaterInput,
       outputSchema: JsonObjectOutput,
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },

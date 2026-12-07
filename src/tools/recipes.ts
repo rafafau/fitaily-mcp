@@ -350,7 +350,7 @@ export function registerRecipeTools(server: McpServer, auth: McpAuth, accessToke
     {
       title: "Update recipe favorite",
       description:
-        "WRITE: add or remove a recipe from favorites. Set favorite=false to remove (defaults to true). Confirm with the user first.",
+        "WRITE: add or remove a recipe from favorites. Set favorite=false to remove (defaults to true). An explicit request to favorite/unfavorite is consent — call it without asking again; otherwise confirm the change first.",
       inputSchema: RecipeFavoriteInput,
       outputSchema: JsonObjectOutput,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -372,7 +372,7 @@ export function registerRecipeTools(server: McpServer, auth: McpAuth, accessToke
     {
       title: "Rate a recipe",
       description:
-        "WRITE: rate a public recipe 1–5 stars (updates an existing rating). You cannot rate your own recipes. Confirm with the user first.",
+        "WRITE: rate a public recipe 1–5 stars (updates an existing rating). You cannot rate your own recipes. An explicit request to rate is consent — call it without asking again; otherwise show the rating and wait for agreement.",
       inputSchema: RateRecipeInput,
       outputSchema: JsonObjectOutput,
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },

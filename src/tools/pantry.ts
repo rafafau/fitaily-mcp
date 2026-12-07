@@ -50,7 +50,7 @@ export function registerPantryTools(server: McpServer, auth: McpAuth, accessToke
     {
       title: "Add a fridge item",
       description:
-        "WRITE: add an item to the fridge. Confirm with the user first. Category is a short label such as dairy, produce, meat, pantry.",
+        "WRITE: add an item to the fridge. An explicit request to add it is consent — call it without asking again; otherwise show the item and wait for agreement. Category is a short label such as dairy, produce, meat, pantry.",
       inputSchema: AddFridgeItemInput,
       outputSchema: JsonObjectOutput,
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
@@ -123,7 +123,7 @@ export function registerPantryTools(server: McpServer, auth: McpAuth, accessToke
     {
       title: "Add a shopping item",
       description:
-        "WRITE: add one item to the shopping list (creates the list when missing). Confirm with the user first.",
+        "WRITE: add one item to the shopping list (creates the list when missing). An explicit request to add it is consent — call it without asking again; otherwise show the item and wait for agreement.",
       inputSchema: AddShoppingItemInput,
       outputSchema: JsonObjectOutput,
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
