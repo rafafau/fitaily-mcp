@@ -29,11 +29,6 @@
     "node": ">=24"
   },
   "packageManager": "pnpm@12.26.0",
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild"
-    ]
-  },
   "scripts": {
     "dev": "tsx --env-file-if-exists=.env src/index.ts",
     "build": "tsc",

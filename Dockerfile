@@ -2,7 +2,7 @@
 FROM node:26-alpine AS builder
 WORKDIR /build
 RUN npm install -g pnpm@12
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY tsconfig.json ./
 COPY src ./src
@@ -12,7 +12,7 @@ FROM node:26-alpine
 WORKDIR /app
 ENV NODE_ENV=production PORT=3091
 RUN npm install -g pnpm@12
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --prod --ignore-scripts
 COPY --from=builder /build/dist ./dist
 COPY LICENSE NOTICE ./
