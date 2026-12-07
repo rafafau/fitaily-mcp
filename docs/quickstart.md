@@ -13,6 +13,10 @@ client ID or secret.
 
 ## ChatGPT
 
+> **Install the published plugin:** [Open Fitaily in the ChatGPT plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6b101581e5f081919c99038651e06144),
+> install it, then connect the Fitaily connector and sign in. The manual custom-server
+> steps below are a fallback for workspaces where the plugin is not listed.
+
 ### iPhone / iPad (ChatGPT app)
 
 1. Open ChatGPT → **Plugins** → **Add** → **Add custom MCP server**.
@@ -31,9 +35,9 @@ client ID or secret.
 
 > **Why the icon looks generic.** Adding a *custom MCP server* by URL only carries the
 > connection — ChatGPT shows its default plug icon, **“Website Unavailable”** and **“No
-> description”**. The Fitaily logo, description, category and website come from the
-> **OpenAI plugin package** (`fitaily-agent-plugin-openai.zip`, a release asset), imported
-> through the plugin creator. The MCP connection works the same either way.
+> description”**. The Fitaily logo, description, category and website come from the published
+> [ChatGPT plugin](https://chatgpt.com/plugins/plugin_asdk_app_6b101581e5f081919c99038651e06144).
+> The MCP connection works the same either way.
 
 ### Web (Business / Enterprise / Edu)
 
