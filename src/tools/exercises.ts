@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { fitailyGet, fitailySend } from "../api/fitaily-client.js";
-import { fitailyApiUrl } from "../config.js";
+import { fitailyPublicUrl } from "../config.js";
 import { z } from "zod";
 import { listOf } from "../api/types.js";
 import type { McpAuth } from "../auth/verify.js";
@@ -30,12 +30,13 @@ interface RawExercise {
 /**
  * The backend stores media as relative paths (`/uploads/exercises/...`).
  * ChatGPT needs an absolute URL to render the animation, so resolve against
- * the API origin (prod → `https://fitaily.com`, dev → `http://localhost:3001`).
+ * the public web origin (prod → `https://fitaily.com`, dev → `http://localhost:3001`).
+ * Do NOT use the API host here — it is internal (`http://backend:3001`) in Docker.
  */
 function mediaUrl(path: string | null | undefined): string | null {
   if (!path) return null;
   try {
-    return new URL(path, new URL(fitailyApiUrl()).origin).toString();
+    return new URL(path, new URL(fitailyPublicUrl()).origin).toString();
   } catch {
     return null;
   }

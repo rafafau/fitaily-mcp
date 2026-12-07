@@ -528,8 +528,8 @@ describe("exercise catalog", () => {
     const text = out.content[0].text;
     expect(text).toContain("Bench Press");
     expect(text).toContain("Pectoralis");
-    expect(text).toContain("http://api.test/uploads/exercises/gifs/0001.gif");
-    expect(text).toContain("http://api.test/uploads/exercises/thumbnails/0001.jpg");
+    expect(text).toContain("https://fitaily.com/uploads/exercises/gifs/0001.gif");
+    expect(text).toContain("https://fitaily.com/uploads/exercises/thumbnails/0001.jpg");
   });
 
   it("create_exercise posts a user-owned exercise", async () => {
@@ -562,7 +562,7 @@ describe("exercise catalog", () => {
     expect(calls[0].method).toBe("POST");
     expect(calls[0].url).toContain("/exercises/e1/media");
     expect(calls[0].body.gifUrl).toBe("https://x.test/plank.gif");
-    expect(out.content[0].text).toContain("http://api.test/uploads/exercises/gifs/e1.gif");
+    expect(out.content[0].text).toContain("https://fitaily.com/uploads/exercises/gifs/e1.gif");
   });
 });
 
