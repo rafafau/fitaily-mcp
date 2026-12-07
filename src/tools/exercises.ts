@@ -11,6 +11,7 @@ import {
   CreateExerciseInput,
   SetExerciseMediaInput,
   GetExerciseMediaInput,
+  UploadExerciseMediaInput,
 } from "../schemas/common.js";
 import { JsonObjectOutput, jsonResult, mediaResult } from "../utils/result.js";
 import { decodeGifCached, buildContactSheet, buildFrameImages } from "../utils/gif.js";
@@ -151,6 +152,34 @@ export function registerExerciseTools(server: McpServer, auth: McpAuth, accessTo
         gifUrl: input.gifUrl,
       });
       return jsonResult({ exercise: trimExercise(updated) });
+    },
+  );
+
+  server.registerTool(
+    "upload_exercise_media",
+    {
+      title: "Upload exercise media",
+      description:
+        "WRITE: upload a generated GIF/WebP file (base64 data URI) to one of the user's own exercises. The backend validates the format, stores it, generates a thumbnail, assigns the URLs and returns technical metadata — all in one call. Use set_exercise_media instead when you only have a public URL. Note: the base64 payload must fit the MCP body limit (~700 KB binary).",
+      inputSchema: UploadExerciseMediaInput,
+      outputSchema: JsonObjectOutput,
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    },
+    async (input: z.infer<typeof UploadExerciseMediaInput>) => {
+      requireScope(auth, "training:write");
+      const res = await fitailySend<RawExercise & { metadata?: unknown }>(
+        accessToken,
+        "POST",
+        `/exercises/${input.exerciseId}/media`,
+        { fileBase64: input.fileBase64, format: input.format },
+      );
+      return jsonResult({
+        success: true,
+        exerciseId: res.id,
+        gifUrl: mediaUrl(res.gifUrl),
+        thumbnailUrl: mediaUrl(res.thumbnailUrl),
+        metadata: res.metadata ?? null,
+      });
     },
   );
 

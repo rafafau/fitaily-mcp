@@ -1,7 +1,7 @@
 import type { Icon } from "@modelcontextprotocol/server";
 
 export const SERVER_NAME = "fitaily";
-export const SERVER_VERSION = "0.7.0";
+export const SERVER_VERSION = "0.8.0";
 export const SERVER_TITLE = "Fitaily";
 export const SERVER_DESCRIPTION = "Log meals, plan nutrition, and review training from your Fitaily account.";
 export const SERVER_INSTRUCTIONS =

@@ -546,6 +546,14 @@ export const GetExerciseMediaInput = z.object({
   maxFrames: z.number().int().min(1).max(24).optional(),
 });
 
+export const UploadExerciseMediaInput = z.object({
+  exerciseId: z.string().min(1),
+  /** Base64 data URI (`data:image/gif;base64,…`) or raw base64 of the file. */
+  fileBase64: z.string().min(1),
+  /** Hint only — the backend detects the real format from magic bytes. */
+  format: z.enum(["gif", "webp"]).optional(),
+});
+
 export const ListWorkoutPlansInput = z.object({
   limit: z.number().int().min(1).max(50).optional(),
   /** `all` (default) includes templates a training plan generated for itself. */
