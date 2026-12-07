@@ -519,6 +519,25 @@ export const GetExerciseInput = z.object({
   id: z.string().min(1),
 });
 
+export const CreateExerciseInput = z.object({
+  name: z.string().min(1).max(200),
+  category: z.enum(["CHEST", "BACK", "LEGS", "SHOULDERS", "ARMS", "CORE", "FULL_BODY"]),
+  muscleGroup: z.string().min(1).max(120).optional(),
+  equipment: z.string().min(1).max(120).optional(),
+  type: z.enum(["reps", "time", "weighted"]).optional(),
+  instructions: z.string().min(1).max(4000).optional(),
+  /** Copy the media of an existing exercise as a stand-in visual. */
+  referenceExerciseId: z.string().min(1).optional(),
+  /** Submit the new exercise to the global-catalog review queue. */
+  submitForReview: z.boolean().optional(),
+});
+
+export const SetExerciseMediaInput = z.object({
+  exerciseId: z.string().min(1),
+  /** URL of a generated GIF/WebP. */
+  gifUrl: z.string().url(),
+});
+
 export const ListWorkoutPlansInput = z.object({
   limit: z.number().int().min(1).max(50).optional(),
   /** `all` (default) includes templates a training plan generated for itself. */

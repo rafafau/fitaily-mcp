@@ -1,10 +1,16 @@
 import type { McpServer } from "@modelcontextprotocol/server";
-import { fitailyGet } from "../api/fitaily-client.js";
+import { fitailyGet, fitailySend } from "../api/fitaily-client.js";
+import { fitailyApiUrl } from "../config.js";
 import { z } from "zod";
 import { listOf } from "../api/types.js";
 import type { McpAuth } from "../auth/verify.js";
 import { requireScope } from "../auth/verify.js";
-import { SearchExercisesInput, GetExerciseInput } from "../schemas/common.js";
+import {
+  SearchExercisesInput,
+  GetExerciseInput,
+  CreateExerciseInput,
+  SetExerciseMediaInput,
+} from "../schemas/common.js";
 import { JsonObjectOutput, jsonResult } from "../utils/result.js";
 
 interface RawExercise {
@@ -16,6 +22,23 @@ interface RawExercise {
   type?: string | null;
   difficulty?: string | null;
   gifSourceId?: string | null;
+  gifUrl?: string | null;
+  thumbnailUrl?: string | null;
+  videoUrl?: string | null;
+}
+
+/**
+ * The backend stores media as relative paths (`/uploads/exercises/...`).
+ * ChatGPT needs an absolute URL to render the animation, so resolve against
+ * the API origin (prod → `https://fitaily.com`, dev → `http://localhost:3001`).
+ */
+function mediaUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  try {
+    return new URL(path, new URL(fitailyApiUrl()).origin).toString();
+  } catch {
+    return null;
+  }
 }
 
 function trimExercise(e: RawExercise): object {
@@ -27,6 +50,11 @@ function trimExercise(e: RawExercise): object {
     equipment: e.equipment ?? null,
     type: e.type ?? null,
     difficulty: e.difficulty ?? null,
+    media: {
+      gifUrl: mediaUrl(e.gifUrl),
+      thumbnailUrl: mediaUrl(e.thumbnailUrl),
+      videoUrl: mediaUrl(e.videoUrl),
+    },
   };
 }
 
@@ -40,7 +68,7 @@ export function registerExerciseTools(server: McpServer, auth: McpAuth, accessTo
     {
       title: "Search exercises",
       description:
-        "Search the Fitaily exercise catalog (name, category, equipment). Returns exerciseId values used when building a workout plan. Call this before create_workout_plan.",
+        "Search the Fitaily exercise catalog (name, category, equipment). Returns exerciseId values and preview media (gif/thumbnail) used when building a workout plan. Call this before create_workout_plan.",
       inputSchema: SearchExercisesInput,
       outputSchema: JsonObjectOutput,
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
@@ -65,7 +93,8 @@ export function registerExerciseTools(server: McpServer, auth: McpAuth, accessTo
     "get_exercise",
     {
       title: "Exercise details",
-      description: "Single exercise by id (category, muscle group, equipment, type).",
+      description:
+        "Single exercise by id (category, muscle group, equipment, type, preview media). Use media.gifUrl to show the movement.",
       inputSchema: GetExerciseInput,
       outputSchema: JsonObjectOutput,
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
@@ -74,6 +103,51 @@ export function registerExerciseTools(server: McpServer, auth: McpAuth, accessTo
       requireScope(auth, "training:read");
       const e = await fitailyGet<RawExercise>(accessToken, `/exercises/${input.id}`);
       return jsonResult(trimExercise(e));
+    },
+  );
+
+  server.registerTool(
+    "create_exercise",
+    {
+      title: "Create a custom exercise",
+      description:
+        "WRITE: create a custom exercise for the current user. An explicit request to add it is consent — call it without asking again; otherwise confirm name, category and instructions first. Use search_exercises first to avoid duplicates and to find a referenceExerciseId for a preview GIF. Set submitForReview to propose it for the global catalog.",
+      inputSchema: CreateExerciseInput,
+      outputSchema: JsonObjectOutput,
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    },
+    async (input: z.infer<typeof CreateExerciseInput>) => {
+      requireScope(auth, "training:write");
+      const created = await fitailySend<RawExercise>(accessToken, "POST", "/exercises", {
+        name: input.name,
+        category: input.category,
+        muscleGroup: input.muscleGroup,
+        equipment: input.equipment,
+        type: input.type,
+        description: input.instructions,
+        referenceExerciseId: input.referenceExerciseId,
+        submitForReview: input.submitForReview,
+      });
+      return jsonResult({ exercise: trimExercise(created) });
+    },
+  );
+
+  server.registerTool(
+    "set_exercise_media",
+    {
+      title: "Attach a generated animation",
+      description:
+        "WRITE: attach a generated GIF/WebP (by URL) to one of the user's own exercises. Generate the animation first, then call this with the resulting URL. Only works on exercises owned by the current user.",
+      inputSchema: SetExerciseMediaInput,
+      outputSchema: JsonObjectOutput,
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    },
+    async (input: z.infer<typeof SetExerciseMediaInput>) => {
+      requireScope(auth, "training:write");
+      const updated = await fitailySend<RawExercise>(accessToken, "POST", `/exercises/${input.exerciseId}/media`, {
+        gifUrl: input.gifUrl,
+      });
+      return jsonResult({ exercise: trimExercise(updated) });
     },
   );
 }

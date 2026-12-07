@@ -5,7 +5,7 @@
 [![Node](https://img.shields.io/badge/node-%3E%3D24-brightgreen.svg)](package.json)
 
 Remote [Model Context Protocol](https://modelcontextprotocol.io) server that exposes the
-Fitaily nutrition, training, progress, dashboard and agent-memory APIs as **84 tools** over Streamable HTTP.
+Fitaily nutrition, training, progress, dashboard and agent-memory APIs as **86 tools** over Streamable HTTP.
 
 > **ChatGPT plugin:** [open Fitaily in the ChatGPT plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6b101581e5f081919c99038651e06144).
 > Install it, connect the Fitaily connector and sign in. No manual MCP setup needed.
@@ -294,7 +294,7 @@ src/
   api/         fetch wrapper for the Fitaily API
   auth/        JWT verification + scope checks
   schemas/     zod input schemas shared by all tools
-  tools/       one file per domain (84 tools)
+  tools/       one file per domain (86 tools)
   config.ts    env parsing
   server.ts    express app, OAuth discovery, /mcp
 tests/         vitest + supertest

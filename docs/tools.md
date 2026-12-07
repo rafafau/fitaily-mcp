@@ -1,6 +1,6 @@
 # Tool reference
 
-All 84 tools exposed by Fitaily MCP, grouped the same way as the source in
+All 86 tools exposed by Fitaily MCP, grouped the same way as the source in
 `src/tools/`. The table is the single source of truth for tool names: the
 `docs/tools.md` test fails when a tool is added or renamed without updating
 this file.
@@ -116,8 +116,10 @@ covers private dashboard access.
 
 | Tool | What it does | Scope | Kind |
 |---|---|---|---|
-| `search_exercises` | Search the Fitaily exercise catalog (name, category, equipment). Returns exerciseId values used when building a workout plan. Call this before create_workout_plan. | `training:read` | read |
-| `get_exercise` | Single exercise by id (category, muscle group, equipment, type). | `training:read` | read |
+| `search_exercises` | Search the Fitaily exercise catalog (name, category, equipment). Returns exerciseId values and preview media (gif/thumbnail/video) used when building a workout plan. Call this before create_workout_plan. | `training:read` | read |
+| `get_exercise` | Single exercise by id (category, muscle group, equipment, type, preview media). Use `media.gifUrl` to show the movement. | `training:read` | read |
+| `create_exercise` | WRITE: create a custom exercise for the current user. Confirm name/category/instructions first unless the user explicitly asked to add it. Use `referenceExerciseId` to copy a preview GIF, `submitForReview` to propose it for the global catalog. | `training:write` | write |
+| `set_exercise_media` | WRITE: attach a generated GIF/WebP (by URL) to one of the user's own exercises. Generate the animation first, then call this. | `training:write` | write |
 
 ## Strength stats
 

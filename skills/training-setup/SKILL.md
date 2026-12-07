@@ -30,6 +30,7 @@ description: Use when the user wants to log a cardio session, create or edit a s
 1. Clarify the goal: days per week, split, equipment, experience.
 2. Resolve every movement with `search_exercises` (`search`, `category`, `equipment`).
    **Never invent an `exerciseId`.** Use `get_exercise` when the name is ambiguous.
+   `media.gifUrl` / `media.thumbnailUrl` show the movement — display them while drafting.
 3. Build `exercises[]`: `exerciseId`, `sets` (1–20), `reps` (free string such as `"8-12"`),
    `orderIndex`, optional `dayOfWeek` (1–7).
 4. Show the full table (exercise, sets × reps, day) and **wait for confirmation**.
@@ -49,6 +50,16 @@ description: Use when the user wants to log a cardio session, create or edit a s
 - `log_activity` has no matching delete tool in this server. If the user wants to remove an
   activity, explain that it has to be done in the Fitaily app.
 
+## Workflow — add a custom exercise (missing from the catalog)
+
+1. `search_exercises` to check it really is missing and to find a similar movement.
+2. Show the user the closest `media.gifUrl` as a reference and collect name, category,
+   equipment and instructions.
+3. `create_exercise` (`name`, `category`, `instructions?`, `referenceExerciseId?` to reuse a
+   preview GIF, `submitForReview?` to propose it for the global catalog).
+4. If you generated an animation, `set_exercise_media` (`exerciseId`, `gifUrl`) to attach it.
+5. Confirm the saved exercise (and its media) back to the user.
+
 ## Tool cheat sheet
 
 | Tool                  | Use it for            | Key arguments                                                                  |
@@ -56,6 +67,8 @@ description: Use when the user wants to log a cardio session, create or edit a s
 | `log_activity`        | cardio/manual session | `type`, `name`, `durationMin`, `distanceKm?`, `caloriesBurned?`, `date?` (ISO) |
 | `search_exercises`    | find exercise ids     | `search?`, `category?`, `equipment?`, `limit?` (≤50)                           |
 | `get_exercise`        | exercise details      | `id`                                                                           |
+| `create_exercise`     | new custom exercise   | `name`, `category`, `instructions?`, `referenceExerciseId?`, `submitForReview?` |
+| `set_exercise_media`  | attach a GIF          | `exerciseId`, `gifUrl`                                                         |
 | `get_workout_plans`   | list templates        | `limit?`, `origin` (`standalone                                                | plan_template | all`) |
 | `get_workout_plan`    | one template          | `id`                                                                           |
 | `create_workout_plan` | new template          | `name`, `description?`, `exercises[]`                                          |

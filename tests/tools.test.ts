@@ -81,7 +81,7 @@ function wire(
 describe("tool and starter prompt metadata", () => {
   it("gives all tools a title and explicit behavior annotations", () => {
     wire();
-    expect(definitions.size).toBe(84);
+    expect(definitions.size).toBe(86);
     for (const [name, definition] of definitions) {
       expect(definition.title?.trim(), name).toBeTruthy();
       expect(definition.annotations, name).toBeDefined();
@@ -507,18 +507,62 @@ describe("recipes CRUD", () => {
 });
 
 describe("exercise catalog", () => {
-  it("search_exercises trims to id/name/muscle", async () => {
+  it("search_exercises trims to id/name/muscle and adds absolute media", async () => {
     wire();
     stubFetch({
       "/exercises/global": {
         exercises: [
-          { id: "e1", name: "Bench Press", category: "CHEST", muscleGroup: "Pectoralis", equipment: "Barbell" },
+          {
+            id: "e1",
+            name: "Bench Press",
+            category: "CHEST",
+            muscleGroup: "Pectoralis",
+            equipment: "Barbell",
+            gifUrl: "/uploads/exercises/gifs/0001.gif",
+            thumbnailUrl: "/uploads/exercises/thumbnails/0001.jpg",
+          },
         ],
       },
     });
     const out = await handlers.get("search_exercises")!({ search: "bench" });
-    expect(out.content[0].text).toContain("Bench Press");
-    expect(out.content[0].text).toContain("Pectoralis");
+    const text = out.content[0].text;
+    expect(text).toContain("Bench Press");
+    expect(text).toContain("Pectoralis");
+    expect(text).toContain("http://api.test/uploads/exercises/gifs/0001.gif");
+    expect(text).toContain("http://api.test/uploads/exercises/thumbnails/0001.jpg");
+  });
+
+  it("create_exercise posts a user-owned exercise", async () => {
+    wire();
+    stubFetch({ "/exercises": { id: "e9", name: "Plank", category: "CORE", gifUrl: null, thumbnailUrl: null } });
+    const out = await handlers.get("create_exercise")!({
+      name: "Plank",
+      category: "CORE",
+      instructions: "Hold a straight line.",
+      submitForReview: true,
+    });
+    expect(calls[0].method).toBe("POST");
+    expect(calls[0].body.submitForReview).toBe(true);
+    expect(calls[0].body.description).toBe("Hold a straight line.");
+    expect(out.content[0].text).toContain("Plank");
+  });
+
+  it("set_exercise_media posts the gif url to the media endpoint", async () => {
+    wire();
+    stubFetch({
+      "/exercises/e1/media": {
+        id: "e1",
+        name: "Plank",
+        category: "CORE",
+        gifUrl: "/uploads/exercises/gifs/e1.gif",
+        thumbnailUrl: "/uploads/exercises/thumbnails/e1.jpg",
+      },
+    });
+    const out = await handlers.get("set_exercise_media")!({ exerciseId: "e1", gifUrl: "https://x.test/plank.gif" });
+    expect(calls[0].method).toBe("POST");
+    expect(calls[0].url).toContain("/exercises/e1/media");
+    expect(calls[0].body.gifUrl).toBe("https://x.test/plank.gif");
+    expect(out.content[0].text).toContain("http://api.test/uploads/exercises/gifs/e1.gif");
   });
 });
 

@@ -51,7 +51,7 @@ description: Use when the user asks about recent workouts, weekly activity, pers
 | `get_exercise_history`  | completed sets for one exercise | `exerciseId`, `months?`                        |
 | `get_muscle_activation` | sets per exercise since a date  | `since?`                                       |
 | `search_exercises`      | find an exercise id             | `search?`, `category?`, `equipment?`, `limit?` |
-| `get_exercise`          | exercise details                | `id`                                           |
+| `get_exercise`          | exercise details + preview media| `id`                                           |
 
 ## Guardrails
 
