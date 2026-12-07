@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "fitaily",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Connect your Fitaily account to analyze nutrition, meals, hydration, recipes, workouts, body measurements and fitness progress using AI agents.",
   "author": {
     "name": "Fitaily",

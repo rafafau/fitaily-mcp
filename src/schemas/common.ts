@@ -538,6 +538,14 @@ export const SetExerciseMediaInput = z.object({
   gifUrl: z.string().url(),
 });
 
+export const GetExerciseMediaInput = z.object({
+  exerciseId: z.string().min(1),
+  /** Also return individual frames as separate image blocks. */
+  includeFrames: z.boolean().optional(),
+  /** Max representative frames in the contact sheet (1–24). */
+  maxFrames: z.number().int().min(1).max(24).optional(),
+});
+
 export const ListWorkoutPlansInput = z.object({
   limit: z.number().int().min(1).max(50).optional(),
   /** `all` (default) includes templates a training plan generated for itself. */

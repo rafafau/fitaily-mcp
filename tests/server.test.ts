@@ -168,7 +168,7 @@ describe("POST /mcp auth", () => {
       .send({ jsonrpc: "2.0", id: 3, method: "tools/list", params: {} })
       .expect(200);
     const tools = parseRpc(res).result.tools;
-    expect(tools).toHaveLength(86);
+    expect(tools).toHaveLength(87);
     for (const tool of tools) {
       expect(tool.title).toBeTruthy();
       expect(typeof tool.annotations?.readOnlyHint).toBe("boolean");
@@ -194,7 +194,7 @@ describe("tools over the wire", () => {
       .send({ jsonrpc: "2.0", id: 2, method: "tools/list" })
       .expect(200);
     const body = parseRpc(res);
-    expect(body.result.tools).toHaveLength(86);
+    expect(body.result.tools).toHaveLength(87);
     for (const tool of body.result.tools) {
       expect(tool.outputSchema, tool.name).toMatchObject({ type: "object" });
     }

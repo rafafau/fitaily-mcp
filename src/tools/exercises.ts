@@ -10,8 +10,10 @@ import {
   GetExerciseInput,
   CreateExerciseInput,
   SetExerciseMediaInput,
+  GetExerciseMediaInput,
 } from "../schemas/common.js";
-import { JsonObjectOutput, jsonResult } from "../utils/result.js";
+import { JsonObjectOutput, jsonResult, mediaResult } from "../utils/result.js";
+import { decodeGifCached, buildContactSheet, buildFrameImages } from "../utils/gif.js";
 
 interface RawExercise {
   id: string;
@@ -149,6 +151,56 @@ export function registerExerciseTools(server: McpServer, auth: McpAuth, accessTo
         gifUrl: input.gifUrl,
       });
       return jsonResult({ exercise: trimExercise(updated) });
+    },
+  );
+
+  server.registerTool(
+    "get_exercise_media",
+    {
+      title: "Get exercise animation",
+      description:
+        "Read an exercise's animation so you can actually see it: returns the public GIF URL, technical metadata (dimensions, frame count, duration, loop) and a PNG contact sheet as MCP image content. Set includeFrames to also get individual frames as separate images. Use it to study the movement before generating a new animation.",
+      inputSchema: GetExerciseMediaInput,
+      outputSchema: JsonObjectOutput,
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    },
+    async (input: z.infer<typeof GetExerciseMediaInput>) => {
+      requireScope(auth, "training:read");
+      const e = await fitailyGet<RawExercise>(accessToken, `/exercises/${input.exerciseId}`);
+      const gifUrl = mediaUrl(e.gifUrl);
+      if (!gifUrl) {
+        return jsonResult(
+          { exerciseId: e.id, name: e.name, media: null, error: "This exercise has no animation" },
+          { isError: true },
+        );
+      }
+      const maxFrames = input.maxFrames ?? 12;
+      const decoded = await decodeGifCached(gifUrl);
+      const sheet = await buildContactSheet(decoded, maxFrames);
+      const images: { base64: string; mimeType: string }[] = [{ base64: sheet.base64, mimeType: "image/png" }];
+      if (input.includeFrames) {
+        for (const frame of await buildFrameImages(decoded, maxFrames)) {
+          images.push({ base64: frame, mimeType: "image/png" });
+        }
+      }
+      return mediaResult(
+        {
+          exerciseId: e.id,
+          name: e.name,
+          media: {
+            format: e.gifUrl?.toLowerCase().endsWith(".webp") ? "webp" : "gif",
+            gifUrl,
+            thumbnailUrl: mediaUrl(e.thumbnailUrl),
+            width: decoded.meta.width,
+            height: decoded.meta.height,
+            frameCount: decoded.meta.frameCount,
+            durationMs: decoded.meta.durationMs,
+            loop: decoded.meta.loop,
+          },
+          analysis: { framesIncluded: sheet.framesIncluded, contactSheetIncluded: true },
+        },
+        images,
+      );
     },
   );
 }

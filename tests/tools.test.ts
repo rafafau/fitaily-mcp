@@ -81,7 +81,7 @@ function wire(
 describe("tool and starter prompt metadata", () => {
   it("gives all tools a title and explicit behavior annotations", () => {
     wire();
-    expect(definitions.size).toBe(86);
+    expect(definitions.size).toBe(87);
     for (const [name, definition] of definitions) {
       expect(definition.title?.trim(), name).toBeTruthy();
       expect(definition.annotations, name).toBeDefined();

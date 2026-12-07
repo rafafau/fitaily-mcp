@@ -28,3 +28,28 @@ export function jsonResult(data: unknown, extra?: { isError?: boolean }): CallTo
     ...(extra?.isError ? { isError: true } : {}),
   };
 }
+
+/**
+ * Like {@link jsonResult} but also returns image blocks (MCP Image Content),
+ * e.g. a contact sheet, so the client can actually see the media — not just a URL.
+ */
+export function mediaResult(
+  data: unknown,
+  images: { base64: string; mimeType: string }[],
+  extra?: { isError?: boolean },
+): CallToolResult {
+  const text = JSON.stringify(data);
+  const parsed: unknown = JSON.parse(text);
+  return {
+    content: [
+      { type: "text", text },
+      ...images.map((img) => ({
+        type: "image" as const,
+        data: img.base64,
+        mimeType: img.mimeType,
+      })),
+    ],
+    structuredContent: isPlainObject(parsed) ? parsed : { data: parsed },
+    ...(extra?.isError ? { isError: true } : {}),
+  };
+}
