@@ -329,6 +329,32 @@ describe("personal products", () => {
     expect(calls[0].body.proteinPer100).toBe(13);
   });
 
+  it("shares a created product with the community only when shareWithCommunity is set", async () => {
+    wire();
+    stubFetch({
+      "/products": {
+        id: "p2b",
+        name: "Oats",
+        baseUnit: "g",
+        caloriesPer100: 380,
+        isPublic: true,
+        approvalStatus: "PENDING",
+      },
+    });
+    const out = await handlers.get("create_my_product")!({
+      name: "Oats",
+      baseUnit: "g",
+      caloriesPer100: 380,
+      proteinPer100: 13,
+      carbsPer100: 68,
+      fatPer100: 7,
+      shareWithCommunity: true,
+    });
+    expect(calls[0].body.isPublic).toBe(true);
+    expect(calls[0].body.shareWithCommunity).toBeUndefined();
+    expect(out.content[0].text).toContain('"share_with_community":true');
+  });
+
   it("updates only requested fields and preserves other product data", async () => {
     wire();
     stubFetch({
@@ -353,6 +379,27 @@ describe("personal products", () => {
     expect(calls[1].body.brand).toBe("Mill");
     expect(calls[1].body.fiberPer100).toBe(10);
     expect(calls[1].body.sodiumPer100).toBe(2);
+    expect(calls[1].body.isPublic).toBeUndefined();
+  });
+
+  it("toggles community sharing on update only when shareWithCommunity is set", async () => {
+    wire();
+    stubFetch({
+      "/products/p3b": {
+        id: "p3b",
+        name: "Oats",
+        baseUnit: "g",
+        caloriesPer100: 380,
+        proteinPer100: 13,
+        carbsPer100: 68,
+        fatPer100: 7,
+        isPublic: false,
+      },
+    });
+    await handlers.get("update_my_product")!({ id: "p3b", shareWithCommunity: true });
+    expect(calls).toHaveLength(2);
+    expect(calls[1].body.isPublic).toBe(true);
+    expect(calls[1].body.shareWithCommunity).toBeUndefined();
   });
 
   it("deletes by id and requires the nutrition write scope", async () => {

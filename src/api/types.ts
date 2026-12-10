@@ -267,6 +267,8 @@ export interface FoodProduct {
   cholinePer100?: number | null;
   servingSize?: number | string | null;
   servingUnit?: string | null;
+  isPublic?: boolean | null;
+  approvalStatus?: string | null;
 }
 
 export interface WaterEntry {

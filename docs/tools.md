@@ -58,9 +58,9 @@ covers private dashboard access.
 |---|---|---|---|
 | `search_foods` | Search the food catalog by name (per-100g macros, servings). Call this before add_meal when the user names a product instead of giving macros. If a dish name misses, retry with the simpler ingredient; no match does not block logging — call `estimate_meal` or estimate and label it. | `nutrition:read` | read |
 | `get_food_by_barcode` | Look up a product by barcode (per-100g macros). | `nutrition:read` | read |
-| `get_my_products` | List products created by the user, including per-100g/ml nutrition; use ids from this list for edits or deletion. | `nutrition:read` | read |
-| `create_my_product` | WRITE: save a product to the user's private catalog. Nutrition values are per 100 g or ml; an explicit add request is consent, otherwise confirm the details first. | `nutrition:write` | write |
-| `update_my_product` | WRITE: edit a product created by the user by id. Only changed fields are needed; existing details are preserved. Confirm first. | `nutrition:write` | write |
+| `get_my_products` | List products created by the user, including per-100g/ml nutrition and share_with_community/approval_status; use ids from this list for edits or deletion. | `nutrition:read` | read |
+| `create_my_product` | WRITE: save a product to the user's private catalog. Nutrition values are per 100 g or ml; an explicit add request is consent, otherwise confirm the details first. Set shareWithCommunity=true only when the user explicitly asks to share with the community — the product is then submitted for review (approval_status PENDING) instead of staying private. | `nutrition:write` | write |
+| `update_my_product` | WRITE: edit a product created by the user by id. Only changed fields are needed; existing details are preserved. Confirm first. shareWithCommunity=true submits the product to the community catalog for review, false makes it private again; omit it to leave sharing unchanged. | `nutrition:write` | write |
 | `delete_my_product` | WRITE: permanently delete a product created by the user. Confirm its name before deleting. | `nutrition:write` | destructive |
 
 ## Water

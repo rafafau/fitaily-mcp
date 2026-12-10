@@ -64,6 +64,10 @@ description: Use when the user asks what they ate today, wants to log or fix a m
    collecting only the missing details. Otherwise show the product name and changed fields
    and wait for confirmation. `update_my_product` and `delete_my_product` always need an
    explicit confirmation.
+4. "Share with community": only when the user explicitly asks for it, set
+   `shareWithCommunity=true` on `create_my_product` or `update_my_product` (false makes a
+   product private again). The product then goes to community review
+   (`approval_status: PENDING`) — never share by default.
 
 ## Tool cheat sheet
 
@@ -80,8 +84,8 @@ description: Use when the user asks what they ate today, wants to log or fix a m
 | `delete_meal`            | remove an entry                     | `id`                                                                                                             |
 | `get_water_history`      | water log                           | `from?`, `to?`, `limit?`                                                                                         |
 | `get_my_products`        | products created by the user        | `limit?`, `offset?`                                                                                              |
-| `create_my_product`      | save a personal product             | name, baseUnit, calories/protein/carbs/fat per 100, optional brand/barcode/serving                                         |
-| `update_my_product`      | edit a personal product             | `id` + changed fields; existing values are preserved                                                              |
+| `create_my_product`      | save a personal product             | name, baseUnit, calories/protein/carbs/fat per 100, optional brand/barcode/serving, `shareWithCommunity?` (only on explicit share request) |
+| `update_my_product`      | edit a personal product             | `id` + changed fields; existing values are preserved, `shareWithCommunity?` toggles community sharing                        |
 | `delete_my_product`      | permanently delete a personal product | `id`                                                                                                           |
 | `log_water`              | add water                           | `amountMl`, `date?` (ISO)                                                                                        |
 | `delete_water_entry`     | undo water                          | `id`                                                                                                             |

@@ -30,6 +30,8 @@ function productSummary(product: FoodProduct): Record<string, unknown> {
       saturated_fat_g: product.saturatedFatPer100 ?? null,
     },
     serving: product.servingSize ? { size: product.servingSize, unit: product.servingUnit ?? null } : null,
+    share_with_community: product.isPublic ?? null,
+    approval_status: product.approvalStatus ?? null,
   };
 }
 
@@ -40,7 +42,7 @@ export function registerProductTools(server: McpServer, auth: McpAuth, accessTok
     {
       title: "Your saved products",
       description:
-        "List food products created by the user, including their per-100g/ml nutrition. Use an id from this list to edit or delete a product.",
+        "List food products created by the user, including their per-100g/ml nutrition and share_with_community/approval_status. Use an id from this list to edit or delete a product.",
       inputSchema: ListMyProductsInput,
       outputSchema: JsonObjectOutput,
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
@@ -61,14 +63,18 @@ export function registerProductTools(server: McpServer, auth: McpAuth, accessTok
     {
       title: "Create a saved product",
       description:
-        "WRITE: save a food product to the user's private product catalog. Nutrition values are per 100 g or ml. An explicit request to add it is consent: ask only for missing name, unit or macros, and never invent values.",
+        "WRITE: save a food product to the user's private product catalog. Nutrition values are per 100 g or ml. An explicit request to add it is consent: ask only for missing name, unit or macros, and never invent values. Set shareWithCommunity=true only when the user explicitly asks to share it with the community — the product is then submitted for community review (approval_status PENDING) instead of staying private; omit it to keep the product private.",
       inputSchema: CreateMyProductInput,
       outputSchema: JsonObjectOutput,
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
     async (input: z.infer<typeof CreateMyProductInput>) => {
       requireScope(auth, "nutrition:write");
-      const product = await fitailySend<FoodProduct>(accessToken, "POST", "/products", input);
+      const { shareWithCommunity, ...body } = input;
+      const product = await fitailySend<FoodProduct>(accessToken, "POST", "/products", {
+        ...body,
+        ...(shareWithCommunity !== undefined ? { isPublic: shareWithCommunity } : {}),
+      });
       return jsonResult({ product: productSummary(product) });
     },
   );
@@ -78,7 +84,7 @@ export function registerProductTools(server: McpServer, auth: McpAuth, accessTok
     {
       title: "Update a saved product",
       description:
-        "WRITE: edit a product created by the user. Provide its id and only changed fields; existing nutrition and optional details are preserved. Confirm the proposed changes first.",
+        "WRITE: edit a product created by the user. Provide its id and only changed fields; existing nutrition and optional details are preserved. Confirm the proposed changes first. shareWithCommunity=true submits the product to the community catalog for review, false makes it private again; omit it to leave sharing unchanged.",
       inputSchema: UpdateMyProductInput,
       outputSchema: JsonObjectOutput,
       annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
@@ -118,6 +124,7 @@ export function registerProductTools(server: McpServer, auth: McpAuth, accessTok
         cholinePer100: input.cholinePer100 ?? existing.cholinePer100,
         servingSize: input.servingSize ?? existing.servingSize,
         servingUnit: input.servingUnit === undefined ? existing.servingUnit : input.servingUnit,
+        ...(input.shareWithCommunity !== undefined ? { isPublic: input.shareWithCommunity } : {}),
       });
       return jsonResult({ product: productSummary(product) });
     },

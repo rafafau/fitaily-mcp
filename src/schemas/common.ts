@@ -101,6 +101,8 @@ export const CreateMyProductInput = z.object({
   barcode: z.string().max(32).optional(),
   baseUnit: ProductBaseUnit,
   ...ProductNutritionFields,
+  /** "Share with community": submit the product for community-catalog review instead of keeping it private. */
+  shareWithCommunity: z.boolean().optional(),
 });
 
 export const UpdateMyProductInput = z
@@ -137,6 +139,8 @@ export const UpdateMyProductInput = z
     cholinePer100: ProductNutritionFields.cholinePer100,
     servingSize: ProductNutritionFields.servingSize,
     servingUnit: ProductNutritionFields.servingUnit,
+    /** "Share with community": true submits for community review, false makes the product private again. Omit to leave unchanged. */
+    shareWithCommunity: z.boolean().optional(),
   })
   .refine(({ id: _id, ...changes }) => Object.keys(changes).length > 0, "Provide at least one field to update");
 
