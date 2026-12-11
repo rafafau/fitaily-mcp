@@ -1,24 +1,27 @@
 import { z } from "zod";
 
-export const DateString = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "Use yyyy-MM-dd")
-  .optional();
+/** Required yyyy-MM-dd calendar date (validates real calendar dates, not just shape). */
+export const IsoDate = z.iso.date({ message: "Use yyyy-MM-dd" });
+/** Optional yyyy-MM-dd calendar date. */
+export const IsoDateOptional = IsoDate.optional();
+
+/** Input for tools that take no arguments. */
+export const EmptyInput = z.object({});
 
 export const MealType = z.enum(["breakfast", "lunch", "dinner", "snack"]);
 
 export const TodayNutritionInput = z.object({
-  date: DateString,
+  date: IsoDateOptional,
 });
 
 export const MealHistoryInput = z.object({
-  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use yyyy-MM-dd"),
-  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use yyyy-MM-dd"),
+  from: IsoDate,
+  to: IsoDate,
   mealType: MealType.optional(),
   limit: z.number().int().min(1).max(50).optional(),
 });
 
-const MacroBase = {
+const MacroShape = {
   foodName: z.string().min(1).max(200),
   calories: z.number().min(0).max(5000),
   protein: z.number().min(0).max(500),
@@ -28,22 +31,19 @@ const MacroBase = {
 
 export const AddMealInput = z.object({
   mealType: MealType,
-  ...MacroBase,
+  ...MacroShape,
   servingSize: z.string().max(120).optional(),
-  date: z.string().datetime().optional(),
+  date: z.iso.datetime().optional(),
   clientRequestId: z.string().min(1).max(128).optional(),
 });
 
-export const UpdateMealInput = z.object({
-  id: z.string().min(1),
-  mealType: MealType.optional(),
-  foodName: z.string().min(1).max(200).optional(),
-  calories: z.number().min(0).max(5000).optional(),
-  protein: z.number().min(0).max(500).optional(),
-  carbs: z.number().min(0).max(500).optional(),
-  fat: z.number().min(0).max(500).optional(),
-  servingSize: z.string().max(120).optional(),
-});
+export const UpdateMealInput = z
+  .object({
+    id: z.string().min(1),
+    mealType: MealType.optional(),
+    servingSize: z.string().max(120).optional(),
+  })
+  .extend(z.object(MacroShape).partial().shape);
 
 export const DeleteMealInput = z.object({
   id: z.string().min(1),
@@ -112,55 +112,23 @@ export const UpdateMyProductInput = z
     brand: z.string().max(120).nullable().optional(),
     barcode: z.string().max(32).nullable().optional(),
     baseUnit: ProductBaseUnit.optional(),
-    caloriesPer100: ProductNutritionFields.caloriesPer100.optional(),
-    proteinPer100: ProductNutritionFields.proteinPer100.optional(),
-    carbsPer100: ProductNutritionFields.carbsPer100.optional(),
-    fatPer100: ProductNutritionFields.fatPer100.optional(),
-    sugarPer100: ProductNutritionFields.sugarPer100,
-    fiberPer100: ProductNutritionFields.fiberPer100,
-    saltPer100: ProductNutritionFields.saltPer100,
-    saturatedFatPer100: ProductNutritionFields.saturatedFatPer100,
-    addedSugarsPer100: ProductNutritionFields.addedSugarsPer100,
-    starchPer100: ProductNutritionFields.starchPer100,
-    sodiumPer100: ProductNutritionFields.sodiumPer100,
-    vitaminAPer100: ProductNutritionFields.vitaminAPer100,
-    vitaminEPer100: ProductNutritionFields.vitaminEPer100,
-    vitaminKPer100: ProductNutritionFields.vitaminKPer100,
-    vitaminCPer100: ProductNutritionFields.vitaminCPer100,
-    phosphorusPer100: ProductNutritionFields.phosphorusPer100,
-    ironPer100: ProductNutritionFields.ironPer100,
-    magnesiumPer100: ProductNutritionFields.magnesiumPer100,
-    zincPer100: ProductNutritionFields.zincPer100,
-    copperPer100: ProductNutritionFields.copperPer100,
-    manganesePer100: ProductNutritionFields.manganesePer100,
-    seleniumPer100: ProductNutritionFields.seleniumPer100,
-    caffeinePer100: ProductNutritionFields.caffeinePer100,
-    fruitsVegetablesLegumesPer100: ProductNutritionFields.fruitsVegetablesLegumesPer100,
-    cholinePer100: ProductNutritionFields.cholinePer100,
-    servingSize: ProductNutritionFields.servingSize,
-    servingUnit: ProductNutritionFields.servingUnit,
     /** "Share with community": true submits for community review, false makes the product private again. Omit to leave unchanged. */
     shareWithCommunity: z.boolean().optional(),
   })
+  .extend(z.object(ProductNutritionFields).partial().shape)
   .refine(({ id: _id, ...changes }) => Object.keys(changes).length > 0, "Provide at least one field to update");
 
 export const DeleteMyProductInput = z.object({ id: z.string().min(1) });
 
 export const WaterHistoryInput = z.object({
-  from: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use yyyy-MM-dd")
-    .optional(),
-  to: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use yyyy-MM-dd")
-    .optional(),
+  from: IsoDateOptional,
+  to: IsoDateOptional,
   limit: z.number().int().min(1).max(50).optional(),
 });
 
 export const LogWaterInput = z.object({
   amountMl: z.number().int().min(10).max(3000),
-  date: z.string().datetime().optional(),
+  date: z.iso.datetime().optional(),
 });
 
 export const DeleteWaterInput = z.object({
@@ -168,14 +136,8 @@ export const DeleteWaterInput = z.object({
 });
 
 export const TrainingHistoryInput = z.object({
-  from: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use yyyy-MM-dd")
-    .optional(),
-  to: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use yyyy-MM-dd")
-    .optional(),
+  from: IsoDateOptional,
+  to: IsoDateOptional,
   limit: z.number().int().min(1).max(20).optional(),
 });
 
@@ -185,29 +147,17 @@ export const LogActivityInput = z.object({
   durationMin: z.number().int().min(1).max(1440),
   distanceKm: z.number().min(0).max(500).optional(),
   caloriesBurned: z.number().min(0).max(10000).optional(),
-  date: z.string().datetime().optional(),
+  date: z.iso.datetime().optional(),
 });
 
 export const ProgressSummaryInput = z.object({
-  from: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use yyyy-MM-dd")
-    .optional(),
-  to: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use yyyy-MM-dd")
-    .optional(),
+  from: IsoDateOptional,
+  to: IsoDateOptional,
 });
 
 export const MeasurementHistoryInput = z.object({
-  from: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use yyyy-MM-dd")
-    .optional(),
-  to: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use yyyy-MM-dd")
-    .optional(),
+  from: IsoDateOptional,
+  to: IsoDateOptional,
   limit: z.number().int().min(1).max(100).optional(),
 });
 
@@ -215,7 +165,7 @@ export const AddMeasurementInput = z.object({
   weight: z.number().min(0).max(500).optional(),
   bodyFat: z.number().min(0).max(100).optional(),
   muscleMass: z.number().min(0).max(300).optional(),
-  date: z.string().datetime().optional(),
+  date: z.iso.datetime().optional(),
   notes: z.string().max(500).optional(),
 });
 
@@ -224,10 +174,7 @@ export const AddGoalInput = z.object({
   name: z.string().min(1).max(120),
   targetValue: z.number(),
   unit: z.string().max(20).optional(),
-  targetDate: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use yyyy-MM-dd")
-    .optional(),
+  targetDate: IsoDateOptional,
 });
 
 export const UpdateGoalInput = z.object({
@@ -246,7 +193,7 @@ export const UpdateNutritionGoalsInput = z.object({
 });
 
 export const RecipeSuggestionInput = z.object({
-  date: DateString,
+  date: IsoDateOptional,
   mealType: MealType.optional(),
   maxTimeMin: z.number().int().min(5).max(300).optional(),
   limit: z.number().int().min(1).max(10).optional(),
@@ -297,10 +244,6 @@ export const PublicRecipesInput = z.object({
   limit: z.number().int().min(1).max(50).optional(),
 });
 
-export const GetPublicRecipeInput = z.object({
-  slug: z.string().min(1).max(120),
-});
-
 export const RecipeFavoriteInput = z.object({
   recipeId: z.string().min(1),
   favorite: z.boolean().optional(),
@@ -311,20 +254,9 @@ export const RateRecipeInput = z.object({
   rating: z.number().int().min(1).max(5),
 });
 
-export const RemainingMacrosRecipesInput = z.object({
-  date: DateString,
-  mealType: MealType.optional(),
-  /** Overrides the day's remaining calories (e.g. from a planned meal). */
-  maxCalories: z.number().min(0).max(5000).optional(),
-  minProtein: z.number().min(0).max(300).optional(),
-  maxTotalTimeMin: z.number().int().min(1).max(1440).optional(),
-  tags: z.array(z.string().min(1).max(40)).max(4).optional(),
-  limit: z.number().int().min(1).max(20).optional(),
-});
-
 export const SuggestMealInput = z.object({
   mealType: MealType,
-  date: DateString,
+  date: IsoDateOptional,
   limit: z.number().int().min(1).max(10).optional(),
 });
 
@@ -362,13 +294,13 @@ export const GenerateDietPlanInput = z.object({
   cookingTimePreference: z.enum(["little", "medium", "much"]).optional(),
   breakfastPreference: z.enum(["mixed", "sweet", "savory"]).optional(),
   tags: z.array(z.string().min(1).max(40)).max(6).optional(),
-  plannedStartDate: DateString,
+  plannedStartDate: IsoDateOptional,
   seed: z.number().int().min(0).max(1_000_000).optional(),
 });
 
 export const ActivateDietPlanInput = z.object({
   id: z.string().min(1),
-  startDate: DateString,
+  startDate: IsoDateOptional,
 });
 
 export const ExtendDietPlanInput = z.object({
@@ -381,14 +313,8 @@ export const ExtendDietPlanInput = z.object({
 // ---------------------------------------------------------------------------
 
 const PeriodInput = z.object({
-  from: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use yyyy-MM-dd")
-    .optional(),
-  to: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use yyyy-MM-dd")
-    .optional(),
+  from: IsoDateOptional,
+  to: IsoDateOptional,
 });
 
 export const NutritionStatsInput = PeriodInput;
@@ -396,23 +322,19 @@ export const ActivityStatsInput = PeriodInput;
 export const MeasurementStatsInput = PeriodInput;
 
 export const NutritionHistoryInput = z.object({
-  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use yyyy-MM-dd"),
-  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use yyyy-MM-dd"),
+  from: IsoDate,
+  to: IsoDate,
   mealType: MealType.optional(),
   limit: z.number().int().min(1).max(100).optional(),
 });
 
 export const MetricTrendInput = z.object({
-  category: z.enum(["measurement", "nutrition", "workout", "hydration"]),
+  category: z.enum(["measurement", "nutrition", "workout", "hydration"]).optional(),
   metric: z.string().min(1).max(40).optional(),
-  from: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use yyyy-MM-dd")
-    .optional(),
-  to: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use yyyy-MM-dd")
-    .optional(),
+  /** Analytics metric id from get_available_metrics (e.g. "nutrition.calories"); takes precedence over category/metric and needs analytics:read. */
+  metricId: z.string().min(1).max(80).optional(),
+  from: IsoDateOptional,
+  to: IsoDateOptional,
 });
 
 export const ExerciseHistoryInput = z.object({
@@ -421,7 +343,7 @@ export const ExerciseHistoryInput = z.object({
 });
 
 export const MuscleActivationInput = z.object({
-  since: DateString,
+  since: IsoDateOptional,
 });
 
 export const ForecastInput = z.object({
@@ -450,7 +372,7 @@ export const AddFridgeItemInput = z.object({
   name: z.string().min(1).max(120),
   quantity: z.string().min(1).max(60),
   category: z.string().min(1).max(40),
-  expiryDate: DateString,
+  expiryDate: IsoDateOptional,
   calories: z.number().min(0).max(5000).optional(),
   protein: z.number().min(0).max(500).optional(),
   carbs: z.number().min(0).max(500).optional(),
@@ -474,9 +396,14 @@ export const UpdateShoppingItemInput = z.object({
   quantity: z.string().min(1).max(60).optional(),
 });
 
-export const GetRecipeInput = z.object({
-  id: z.string().min(1),
-});
+export const GetRecipeInput = z
+  .object({
+    /** Saved/my recipe id (from get_my_recipes). */
+    id: z.string().min(1).optional(),
+    /** Public catalog slug (from search_public_recipes). */
+    slug: z.string().min(1).max(120).optional(),
+  })
+  .refine((v) => v.id !== undefined || v.slug !== undefined, "Provide id (saved recipe) or slug (public recipe)");
 
 export const CreateRecipeInput = z.object({
   name: z.string().min(1).max(200),
@@ -491,18 +418,9 @@ export const CreateRecipeInput = z.object({
   sourceLanguage: z.enum(["pl", "en"]).optional(),
 });
 
-export const UpdateRecipeInput = z.object({
-  id: z.string().min(1),
-  name: z.string().min(1).max(200).optional(),
-  description: z.string().max(4000).optional(),
-  prepTimeMinutes: z.number().int().min(0).max(1440).optional(),
-  cookTimeMinutes: z.number().int().min(0).max(1440).optional(),
-  servings: z.number().int().min(1).max(100).optional(),
-  ingredients: z.array(RecipeIngredientInput).min(1).max(60).optional(),
-  steps: z.array(RecipeStepInput).min(1).max(50).optional(),
-  tags: z.array(z.string().min(1).max(40)).max(20).optional(),
-  isPublic: z.boolean().optional(),
-});
+export const UpdateRecipeInput = z
+  .object({ id: z.string().min(1) })
+  .extend(CreateRecipeInput.omit({ sourceLanguage: true }).partial().shape);
 
 export const DeleteRecipeInput = z.object({
   id: z.string().min(1),
@@ -582,12 +500,9 @@ export const CreateWorkoutPlanInput = z.object({
   exercises: z.array(PlanExerciseInput).min(1).max(60),
 });
 
-export const UpdateWorkoutPlanInput = z.object({
-  id: z.string().min(1),
-  name: z.string().min(1).max(120).optional(),
-  description: z.string().max(2000).optional(),
-  exercises: z.array(PlanExerciseInput).min(1).max(60).optional(),
-});
+export const UpdateWorkoutPlanInput = z
+  .object({ id: z.string().min(1) })
+  .extend(CreateWorkoutPlanInput.partial().shape);
 
 export const DeleteWorkoutPlanInput = z.object({
   id: z.string().min(1),

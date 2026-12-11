@@ -1,6 +1,6 @@
 # Tool reference
 
-All 88 tools exposed by Fitaily MCP, grouped the same way as the source in
+All 84 tools exposed by Fitaily MCP, grouped the same way as the source in
 `src/tools/`. The table is the single source of truth for tool names: the
 `docs/tools.md` test fails when a tool is added or renamed without updating
 this file.
@@ -79,9 +79,7 @@ covers private dashboard access.
 | `get_my_recipes` | The user's own saved recipes (id, name, times, servings). | `nutrition:read` | read |
 | `search_public_recipes` | Browse the public Fitaily recipe catalog (~300 recipes) with full filters. Search matches the dish name, description AND ingredient names (so 'chicken' finds recipes using chicken). Nutrition filters are per serving. Use sort=protein_desc or calories_asc for macro-targeted picks. Tag coverage is uneven — call get_recipe_tags first to see which tags exist and how many recipes each has. Most public recipes have no ratings yet, so minRatingCount>0 and sort=rating usually return little. | `nutrition:read` | read |
 | `get_recipe_tags` | Public recipe tag catalog with recipe counts. Use it before filtering by tags — many diet tags (keto, vegan, dairy-free) cover only a handful of recipes, while high-protein/vegetarian/gluten-free are broad. | `nutrition:read` | read |
-| `get_public_recipe` | Full public recipe by slug (from search_public_recipes): ingredients with amounts, numbered steps, per-serving macros and tags. | `nutrition:read` | read |
-| `get_recipe` | Full recipe by id: description, ingredient list with amounts and numbered steps. | `nutrition:read` | read |
-| `find_recipes_for_remaining_macros` | Pick recipes that fit what is LEFT of today's calorie budget. Combines the day summary (consumed vs goals) with the public catalog, then ranks by protein density. Optionally restricted to one meal type's share of the remaining budget. | `nutrition:read` | read |
+| `get_recipe` | Full recipe — by id for saved recipes (from get_my_recipes) or by slug for the public catalog (from search_public_recipes): ingredients with amounts, numbered steps, per-serving macros and tags. | `nutrition:read` | read |
 | `get_favorite_recipes` | Recipes the user marked as favorites. | `nutrition:read` | read |
 | `favorite_recipe` | WRITE: add or remove a recipe from favorites. Set favorite=false to remove (defaults to true). Confirm with the user first. | `nutrition:write` | write |
 | `rate_recipe` | WRITE: rate a public recipe 1–5 stars (updates an existing rating). You cannot rate your own recipes. Confirm with the user first. | `nutrition:write` | write |
@@ -151,7 +149,7 @@ covers private dashboard access.
 | `get_measurement_stats` | Body measurement aggregates over a period: min/max/average/first/latest for weight, body fat, muscle mass and BMI. Defaults to the last 30 days. | `progress:read` | read |
 | `get_goal_progress` | Progress of every active goal (weight, workouts, custom): current vs target, percent complete and whether it is on track. Nutrition goals are excluded — use get_nutrition_goals. | `progress:read` | read |
 | `query_nutrition_history` | Meals aggregated by product over a period: how many times it was eaten and the average calories/macros per occurrence. Answers 'what do I eat most often' without listing every entry. | `nutrition:read` | read |
-| `get_metric_trend` | Daily series for one metric: measurements (weight/bodyFat/bmi/muscleMass), nutrition (calories/protein/carbs/fat), workouts (duration/burnedCalories) or hydration (amount). Returns points, delta and start/end values — ideal for a trend summary or a chart. | `progress:read` | read |
+| `get_metric_trend` | Daily series for one metric. With category+metric (measurements, nutrition, workouts, hydration) returns points, delta and start/end values — ideal for a trend summary or a chart (progress:read). With metricId (an analytics metric id from get_available_metrics) returns the series with period/freshness metadata (analytics:read). To compare two periods, call twice with different from/to. | `progress:read` | read |
 | `get_forecast` | TimesFM time-series forecast for one metric (weight, body fat, muscle, activity, food macros). Returns daily points with confidence bands. Needs enough history (metric-specific minimum) and is limited to 10 requests/minute; results are cached for 6h. Use it only when the user asks about the future (e.g. 'when will I reach my target weight'), not for current values. | `progress:read` | read |
 
 ## Profile
@@ -179,8 +177,6 @@ covers private dashboard access.
 |---|---|---|---|
 | `get_available_metrics` | Lists available analytics metric IDs, units and supported aggregations. | `analytics:read` | read |
 | `get_available_dimensions` | Lists supported time dimensions. | `analytics:read` | read |
-| `get_metric_analytics` | Returns a metric series, date range and freshness metadata. | `analytics:read` | read |
-| `compare_periods` | Compares a metric across two inclusive date ranges. | `analytics:read` | read |
 | `get_correlations` | Returns Pearson correlation over paired observations. It does not imply causation. | `analytics:read` | read |
 
 ## Dashboards
@@ -188,7 +184,7 @@ covers private dashboard access.
 | Tool | What it does | Scope | Kind |
 |---|---|---|---|
 | `create_dashboard` | WRITE: creates a private versioned dashboard configuration. Requires `clientRequestId` (1–128 chars); reuse it for retries, and reusing it with different content returns a conflict. | `dashboards:write` | write |
-| `get_dashboard` | Returns a dashboard configuration and resolved widget data. | `dashboards:read` | read |
+| `get_dashboard_data` | Returns a dashboard's configuration and resolved widget data. For today's headline numbers use get_dashboard_summary instead. | `dashboards:read` | read |
 | `list_dashboards` | Lists dashboards owned by the authenticated user. | `dashboards:read` | read |
 | `update_dashboard` | WRITE: updates a dashboard and requires `expectedVersion`; stale versions return a conflict instead of overwriting newer edits. | `dashboards:write` | write |
 | `delete_dashboard` | DESTRUCTIVE: permanently deletes a dashboard after user confirmation. | `dashboards:write` | destructive |

@@ -23,7 +23,7 @@ description: Use when the user wants recipe ideas from the Fitaily catalog, to s
 2. Call `search_public_recipes` with `search`, `tags`, per-serving macro filters,
    `maxTotalTimeMin`, `sort`, `page`, `limit`.
 3. Show a short list (name, kcal/protein per serving, time, tags) and the pagination info.
-4. Open one with `get_public_recipe` (`slug`) for ingredients and numbered steps.
+4. Open one with `get_recipe` (`slug`) for ingredients and numbered steps.
 
 ## Workflow — save or edit a recipe
 
@@ -50,9 +50,8 @@ description: Use when the user wants recipe ideas from the Fitaily catalog, to s
 | ----------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `search_public_recipes` | browse the public catalog  | `search?`, `tags?` (≤6), `min/maxCalories?`, `min/maxProtein?`, `min/maxCarbs?`, `min/maxFat?`, `maxTotalTimeMin?`, `sort?`, `page?`, `limit?` |
 | `get_recipe_tags`       | tag list with counts       | —                                                                                                                                              |
-| `get_public_recipe`     | full public recipe         | `slug`                                                                                                                                         |
+| `get_recipe` | full recipe (public by slug, saved by id) | `slug` or `id` |
 | `get_my_recipes`        | the user's recipes         | `search?`, `limit?`                                                                                                                            |
-| `get_recipe`            | full private recipe        | `id`                                                                                                                                           |
 | `get_favorite_recipes`  | favorites                  | —                                                                                                                                              |
 | `favorite_recipe`       | add/remove favorite        | `recipeId`, `favorite?` (default true)                                                                                                         |
 | `rate_recipe`           | 1–5 stars                  | `recipeId`, `rating`                                                                                                                           |

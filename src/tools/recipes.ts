@@ -1,24 +1,22 @@
 import type { McpServer } from "@modelcontextprotocol/server";
+import { createRegisterTool } from "./define-tool.js";
 import { z } from "zod";
 import { fitailyGet, fitailyGetRaw, fitailySend } from "../api/fitaily-client.js";
 import { listOf, type DiscoverySection, type RecipeTagRef } from "../api/types.js";
-import { today } from "../utils/dates.js";
 import type { McpAuth } from "../auth/verify.js";
-import { requireScope } from "../auth/verify.js";
 import {
   RecipeSuggestionInput,
   ListRecipesInput,
   PublicRecipesInput,
-  GetPublicRecipeInput,
   RecipeFavoriteInput,
   RateRecipeInput,
-  RemainingMacrosRecipesInput,
   GetRecipeInput,
   CreateRecipeInput,
   UpdateRecipeInput,
   DeleteRecipeInput,
+  EmptyInput,
 } from "../schemas/common.js";
-import { JsonObjectOutput, jsonResult } from "../utils/result.js";
+import { jsonResult } from "../utils/result.js";
 
 interface RawRecipe {
   id: string;
@@ -111,18 +109,18 @@ function fullRecipe(r: RawRecipe): object {
 
 /** Recipes: discovery, own library, public catalog, favorites, and full CRUD. */
 export function registerRecipeTools(server: McpServer, auth: McpAuth, accessToken: string): void {
-  server.registerTool(
+  const registerTool = createRegisterTool(server, { auth, accessToken });
+  registerTool(
     "get_recipe_suggestions",
     {
       title: "Recipe suggestions",
       description:
         "Recipe ideas ranked for the day's remaining calories (same discovery as the app). Filter by meal type and max prep time.",
       inputSchema: RecipeSuggestionInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      scope: "nutrition:read",
+      access: "read",
     },
     async (input: z.infer<typeof RecipeSuggestionInput>) => {
-      requireScope(auth, "nutrition:read");
       const res = await fitailyGet<DiscoverySection[] | { sections?: DiscoverySection[] }>(
         accessToken,
         "/recipes/discovery",
@@ -154,17 +152,16 @@ export function registerRecipeTools(server: McpServer, auth: McpAuth, accessToke
     },
   );
 
-  server.registerTool(
+  registerTool(
     "get_my_recipes",
     {
       title: "Your recipes",
       description: "The user's own saved recipes (id, name, times, servings).",
       inputSchema: ListRecipesInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      scope: "nutrition:read",
+      access: "read",
     },
     async (input: z.infer<typeof ListRecipesInput>) => {
-      requireScope(auth, "nutrition:read");
       const res = await fitailyGet<RawRecipe[] | { recipes?: RawRecipe[] }>(accessToken, "/recipes/my", {
         search: input.search,
       });
@@ -173,18 +170,17 @@ export function registerRecipeTools(server: McpServer, auth: McpAuth, accessToke
     },
   );
 
-  server.registerTool(
+  registerTool(
     "search_public_recipes",
     {
       title: "Search public recipes",
       description:
         "Browse the public Fitaily recipe catalog (~300 recipes) with full filters. Search matches the dish name, description AND ingredient names (so 'chicken' finds recipes using chicken). Nutrition filters are per serving. Use sort=protein_desc or calories_asc for macro-targeted picks. Tag coverage is uneven — call get_recipe_tags first to see which tags exist and how many recipes each has. Most public recipes have no ratings yet, so minRatingCount>0 and sort=rating usually return little.",
       inputSchema: PublicRecipesInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      scope: "nutrition:read",
+      access: "read",
     },
     async (input: z.infer<typeof PublicRecipesInput>) => {
-      requireScope(auth, "nutrition:read");
       const res = await fitailyGetRaw<RawRecipe[] | { recipes?: RawRecipe[]; pagination?: unknown }>(
         accessToken,
         "/recipes/public",
@@ -214,18 +210,17 @@ export function registerRecipeTools(server: McpServer, auth: McpAuth, accessToke
     },
   );
 
-  server.registerTool(
+  registerTool(
     "get_recipe_tags",
     {
       title: "Recipe tags",
       description:
         "Public recipe tag catalog with recipe counts. Use it before filtering by tags — many diet tags (keto, vegan, dairy-free) cover only a handful of recipes, while high-protein/vegetarian/gluten-free are broad.",
-      inputSchema: z.object({}),
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      inputSchema: EmptyInput,
+      scope: "nutrition:read",
+      access: "read",
     },
     async () => {
-      requireScope(auth, "nutrition:read");
       const res = await fitailyGet<RecipeTagRef[]>(accessToken, "/recipes/tags");
       const tags = Array.isArray(res) ? res : [];
       return jsonResult({
@@ -238,125 +233,52 @@ export function registerRecipeTools(server: McpServer, auth: McpAuth, accessToke
     },
   );
 
-  server.registerTool(
-    "get_public_recipe",
-    {
-      title: "Public recipe details",
-      description:
-        "Full public recipe by slug (from search_public_recipes): ingredients with amounts, numbered steps, per-serving macros and tags.",
-      inputSchema: GetPublicRecipeInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
-    },
-    async (input: z.infer<typeof GetPublicRecipeInput>) => {
-      requireScope(auth, "nutrition:read");
-      const r = await fitailyGet<RawRecipe>(accessToken, `/recipes/public/${encodeURIComponent(input.slug)}`);
-      return jsonResult(fullRecipe(r));
-    },
-  );
-
-  server.registerTool(
+  registerTool(
     "get_recipe",
     {
-      title: "Saved recipe details",
-      description: "Full recipe by id: description, ingredient list with amounts and numbered steps.",
+      title: "Recipe details",
+      description:
+        "Full recipe — by id for the user's saved recipes (from get_my_recipes), or by slug for the public catalog (from search_public_recipes). Returns description, ingredients with amounts, numbered steps and per-serving macros.",
       inputSchema: GetRecipeInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      scope: "nutrition:read",
+      access: "read",
     },
     async (input: z.infer<typeof GetRecipeInput>) => {
-      requireScope(auth, "nutrition:read");
-      const r = await fitailyGet<RawRecipe>(accessToken, `/recipes/${input.id}`);
+      const r = input.slug
+        ? await fitailyGet<RawRecipe>(accessToken, `/recipes/public/${encodeURIComponent(input.slug)}`)
+        : await fitailyGet<RawRecipe>(accessToken, `/recipes/${input.id}`);
       return jsonResult(fullRecipe(r));
     },
   );
 
-  server.registerTool(
-    "find_recipes_for_remaining_macros",
-    {
-      title: "Recipes for remaining macros",
-      description:
-        "Pick recipes that fit what is LEFT of today's calorie budget. Combines the day summary (consumed vs goals) with the public catalog, then ranks by protein density. Optionally restricted to one meal type's share of the remaining budget.",
-      inputSchema: RemainingMacrosRecipesInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
-    },
-    async (input: z.infer<typeof RemainingMacrosRecipesInput>) => {
-      requireScope(auth, "nutrition:read");
-      const date = input.date ?? today();
-      const summary = await fitailyGet<{ remaining?: { calories?: number; protein?: number } } | null>(
-        accessToken,
-        "/nutrition/day-summary",
-        {
-          date,
-        },
-      ).catch(() => null);
-
-      const remainingCalories =
-        input.maxCalories ?? (typeof summary?.remaining?.calories === "number" ? summary.remaining.calories : null);
-      const remainingProtein = typeof summary?.remaining?.protein === "number" ? summary.remaining.protein : null;
-
-      // Cap at what is actually left in the day; when the user already knows the
-      // per-meal budget they pass maxCalories explicitly.
-      const budget = remainingCalories;
-
-      const res = await fitailyGetRaw<RawRecipe[] | { recipes?: RawRecipe[] }>(accessToken, "/recipes/public", {
-        maxCalories: budget != null && budget > 0 ? Math.max(50, budget) : undefined,
-        minProtein: input.minProtein,
-        maxTotalTime: input.maxTotalTimeMin,
-        tags: input.tags?.join(","),
-        sort: "protein_desc",
-        page: 1,
-        limit: Math.min(Math.max((input.limit ?? 6) * 4, 12), 40),
-      });
-
-      const candidates = listOf<RawRecipe>(res, "recipes", "data").filter((r) => {
-        const kcal = r.nutrition?.caloriesPerServing;
-        if (budget != null && budget > 0 && typeof kcal === "number" && kcal > budget) return false;
-        return true;
-      });
-
-      const limit = input.limit ?? 6;
-      return jsonResult({
-        date,
-        meal_type: input.mealType ?? null,
-        remaining_calories: remainingCalories,
-        remaining_protein_g: remainingProtein,
-        calorie_budget_for_pick: budget,
-        recipes: candidates.slice(0, limit).map(catalogCard),
-      });
-    },
-  );
-
-  server.registerTool(
+  registerTool(
     "get_favorite_recipes",
     {
       title: "Favorite recipes",
       description: "Recipes the user marked as favorites.",
-      inputSchema: z.object({}),
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      inputSchema: EmptyInput,
+      scope: "nutrition:read",
+      access: "read",
     },
     async () => {
-      requireScope(auth, "nutrition:read");
       const res = await fitailyGet<RawRecipe[] | { recipes?: RawRecipe[] }>(accessToken, "/recipes/favorites");
       const recipes = listOf<RawRecipe>(res, "recipes", "data");
       return jsonResult({ recipes: recipes.map(catalogCard) });
     },
   );
 
-  server.registerTool(
+  registerTool(
     "favorite_recipe",
     {
       title: "Update recipe favorite",
       description:
         "WRITE: add or remove a recipe from favorites. Set favorite=false to remove (defaults to true). An explicit request to favorite/unfavorite is consent — call it without asking again; otherwise confirm the change first.",
       inputSchema: RecipeFavoriteInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      scope: "nutrition:write",
+      access: "write",
+      idempotent: true,
     },
     async (input: z.infer<typeof RecipeFavoriteInput>) => {
-      requireScope(auth, "nutrition:write");
       const favorite = input.favorite ?? true;
       if (favorite) {
         await fitailySend(accessToken, "POST", `/recipes/${input.recipeId}/favorite`);
@@ -367,18 +289,19 @@ export function registerRecipeTools(server: McpServer, auth: McpAuth, accessToke
     },
   );
 
-  server.registerTool(
+  registerTool(
     "rate_recipe",
     {
       title: "Rate a recipe",
       description:
         "WRITE: rate a public recipe 1–5 stars (updates an existing rating). You cannot rate your own recipes. An explicit request to rate is consent — call it without asking again; otherwise show the rating and wait for agreement.",
       inputSchema: RateRecipeInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
+      scope: "nutrition:write",
+      access: "destructive",
+      openWorld: true,
+      idempotent: true,
     },
     async (input: z.infer<typeof RateRecipeInput>) => {
-      requireScope(auth, "nutrition:write");
       const res = await fitailySend<{ rating?: number }>(accessToken, "POST", `/recipes/${input.recipeId}/rate`, {
         rating: input.rating,
       });
@@ -386,18 +309,18 @@ export function registerRecipeTools(server: McpServer, auth: McpAuth, accessToke
     },
   );
 
-  server.registerTool(
+  registerTool(
     "create_recipe",
     {
       title: "Create a recipe",
       description:
         "WRITE: save a recipe to the user's library. An explicit request to create it is consent; otherwise confirm the whole recipe first. Ingredients need amount+unit; include per-100g macros when you know them so the app can compute nutrition.",
       inputSchema: CreateRecipeInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+      scope: "nutrition:write",
+      access: "write",
+      openWorld: true,
     },
     async (input: z.infer<typeof CreateRecipeInput>) => {
-      requireScope(auth, "nutrition:write");
       const created = await fitailySend<RawRecipe>(accessToken, "POST", "/recipes", {
         name: input.name,
         description: input.description,
@@ -414,35 +337,34 @@ export function registerRecipeTools(server: McpServer, auth: McpAuth, accessToke
     },
   );
 
-  server.registerTool(
+  registerTool(
     "update_recipe",
     {
       title: "Update a recipe",
       description:
         "WRITE: edit a recipe by id. Send only the fields that change; ingredients/steps replace the whole list. Confirm with the user first.",
       inputSchema: UpdateRecipeInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
+      scope: "nutrition:write",
+      access: "destructive",
+      openWorld: true,
     },
     async (input: z.infer<typeof UpdateRecipeInput>) => {
-      requireScope(auth, "nutrition:write");
       const { id, ...patch } = input;
       const updated = await fitailySend<RawRecipe>(accessToken, "PUT", `/recipes/${id}`, patch);
       return jsonResult({ recipe: trimRecipe(updated) });
     },
   );
 
-  server.registerTool(
+  registerTool(
     "delete_recipe",
     {
       title: "Delete a recipe",
       description: "WRITE: delete a recipe from the user's library. Confirm with the user first.",
       inputSchema: DeleteRecipeInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { destructiveHint: true, readOnlyHint: false, openWorldHint: false },
+      scope: "nutrition:write",
+      access: "destructive",
     },
     async (input: z.infer<typeof DeleteRecipeInput>) => {
-      requireScope(auth, "nutrition:write");
       await fitailySend(accessToken, "DELETE", `/recipes/${input.id}`);
       return jsonResult({ deleted: input.id });
     },

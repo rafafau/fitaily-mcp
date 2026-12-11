@@ -1,11 +1,11 @@
 import type { McpServer } from "@modelcontextprotocol/server";
-import { z } from "zod";
+import { createRegisterTool } from "./define-tool.js";
+import { EmptyInput } from "../schemas/common.js";
 import { fitailyGet } from "../api/fitaily-client.js";
 import { type CoachProfile, type DashboardStats, type Measurement, type Profile } from "../api/types.js";
 import type { McpAuth } from "../auth/verify.js";
-import { requireScope } from "../auth/verify.js";
 import { today } from "../utils/dates.js";
-import { JsonObjectOutput, jsonResult } from "../utils/result.js";
+import { jsonResult } from "../utils/result.js";
 import { cmToFtIn, convertWeight, isImperial } from "../utils/units.js";
 
 /**
@@ -13,18 +13,18 @@ import { cmToFtIn, convertWeight, isImperial } from "../utils/units.js";
  * These three answer "who am I / what am I aiming at" before any tool call.
  */
 export function registerProfileTools(server: McpServer, auth: McpAuth, accessToken: string): void {
-  server.registerTool(
+  const registerTool = createRegisterTool(server, { auth, accessToken });
+  registerTool(
     "get_profile",
     {
       title: "Your Fitaily profile",
       description:
         "The user's profile: latest weight, height, age, sex, units, language, activity level, weight direction, target weight and current daily goals. Read this before giving calorie or macro advice.",
-      inputSchema: z.object({}),
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      inputSchema: EmptyInput,
+      scope: "nutrition:read",
+      access: "read",
     },
     async () => {
-      requireScope(auth, "nutrition:read");
       const [profile, latest] = await Promise.all([
         fitailyGet<Profile>(accessToken, "/auth/me"),
         fitailyGet<Measurement | null>(accessToken, "/measurements/latest").catch(() => null),
@@ -63,18 +63,17 @@ export function registerProfileTools(server: McpServer, auth: McpAuth, accessTok
     },
   );
 
-  server.registerTool(
+  registerTool(
     "get_coach_plan",
     {
       title: "Adaptive coach plan",
       description:
         "The adaptive coach plan: goal, phase, target weekly rate, current calorie target, macro strategy, protein per kg and the effective daily goals. Returns active=false when the user never enabled the coach.",
-      inputSchema: z.object({}),
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      inputSchema: EmptyInput,
+      scope: "nutrition:read",
+      access: "read",
     },
     async () => {
-      requireScope(auth, "nutrition:read");
       const profile = await fitailyGet<CoachProfile | null>(accessToken, "/coach/profile").catch(() => null);
       if (!profile) {
         return jsonResult({
@@ -100,18 +99,17 @@ export function registerProfileTools(server: McpServer, auth: McpAuth, accessTok
     },
   );
 
-  server.registerTool(
+  registerTool(
     "get_dashboard_summary",
     {
       title: "Fitaily dashboard",
       description:
         "One-shot overview for an opening answer: today's calories, workouts completed this week, latest weight and personal records set this month.",
-      inputSchema: z.object({}),
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      inputSchema: EmptyInput,
+      scope: "nutrition:read",
+      access: "read",
     },
     async () => {
-      requireScope(auth, "nutrition:read");
       const stats = await fitailyGet<DashboardStats>(accessToken, "/dashboard/stats");
       return jsonResult({
         date: today(),

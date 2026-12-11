@@ -5,7 +5,7 @@ Wymagania sprawdzone 2026-11-11. Główna ścieżka z tego planu to **Anthropic 
 ## Anthropic Connectors Directory — wymagania
 
 - [x] Zdalny endpoint HTTPS: `https://mcp.fitaily.com/mcp`; Streamable HTTP i OAuth 2.0.
-- [x] Wszystkie 88 narzędzia mają `title` i adnotacje `readOnlyHint` / `destructiveHint`; nazwy mieszczą się w limicie 64 znaków.
+- [x] Wszystkie 84 narzędzia mają `title` i adnotacje `readOnlyHint` / `destructiveHint`; nazwy mieszczą się w limicie 64 znaków.
 - [x] Serwer udostępnia 10 promptów startowych przez `prompts/list`.
 - [ ] Sprawdzić narzędzia w Claude jako własny konektor i przez MCP Inspector; w portalu potwierdzić samodzielne przetestowanie każdego narzędzia.
 - [ ] Przygotować publiczną dokumentację, politykę prywatności, kontakt wsparcia, ikonę i kompletne konto testowe z danymi posiłków, treningów oraz pomiarów.
@@ -25,7 +25,7 @@ Wymagania sprawdzone 2026-11-11. Główna ścieżka z tego planu to **Anthropic 
 - Kontakt wsparcia: `info@fitaily.com`
 - Ikona: istniejące logo Fitaily 512×512; sprawdzić dostępność URL przed zgłoszeniem.
 - Dane zdrowotne osobowe: **tak** — konektor może zwracać wagę, pomiary i dane żywieniowe/treningowe.
-- Zakupy/płatności przez MCP: **do potwierdzenia przez właściciela**; w aktualnych 88 narzędziach nie ma płatności ani zakupów.
+- Zakupy/płatności przez MCP: **do potwierdzenia przez właściciela**; w aktualnych 84 narzędziach nie ma płatności ani zakupów.
 
 Claude wymaga zrzutów karuzeli 3–5 PNG o szerokości co najmniej 1000 px tylko wtedy, gdy serwer publikuje interaktywną aplikację MCP z UI. Fitaily MCP jest obecnie serwerem narzędziowym, więc te zrzuty nie są wymogiem jego wpisu; mogą być materiałem promocyjnym. Lista promptów serwera synchronizuje się automatycznie w portalu. Formalny krok testowy wymaga uruchomienia każdego narzędzia, nie tylko promptów przykładowych.
 

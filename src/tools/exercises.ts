@@ -1,10 +1,10 @@
 import type { McpServer } from "@modelcontextprotocol/server";
+import { createRegisterTool } from "./define-tool.js";
 import { fitailyGet, fitailySend } from "../api/fitaily-client.js";
 import { fitailyPublicUrl } from "../config.js";
 import { z } from "zod";
 import { listOf } from "../api/types.js";
 import type { McpAuth } from "../auth/verify.js";
-import { requireScope } from "../auth/verify.js";
 import {
   SearchExercisesInput,
   GetExerciseInput,
@@ -13,7 +13,7 @@ import {
   GetExerciseMediaInput,
   UploadExerciseMediaInput,
 } from "../schemas/common.js";
-import { JsonObjectOutput, jsonResult, mediaResult } from "../utils/result.js";
+import { jsonResult, mediaResult } from "../utils/result.js";
 import { decodeGifCached, buildContactSheet, buildFrameImages } from "../utils/gif.js";
 
 interface RawExercise {
@@ -67,18 +67,18 @@ function trimExercise(e: RawExercise): object {
  * expects — never fabricate ids.
  */
 export function registerExerciseTools(server: McpServer, auth: McpAuth, accessToken: string): void {
-  server.registerTool(
+  const registerTool = createRegisterTool(server, { auth, accessToken });
+  registerTool(
     "search_exercises",
     {
       title: "Search exercises",
       description:
         "Search the Fitaily exercise catalog (name, category, equipment). Returns exerciseId values and preview media (gif/thumbnail) used when building a workout plan. Call this before create_workout_plan.",
       inputSchema: SearchExercisesInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      scope: "training:read",
+      access: "read",
     },
     async (input: z.infer<typeof SearchExercisesInput>) => {
-      requireScope(auth, "training:read");
       const res = await fitailyGet<
         RawExercise[] | { exercises?: RawExercise[]; items?: RawExercise[]; data?: RawExercise[] }
       >(accessToken, "/exercises/global", {
@@ -93,35 +93,33 @@ export function registerExerciseTools(server: McpServer, auth: McpAuth, accessTo
     },
   );
 
-  server.registerTool(
+  registerTool(
     "get_exercise",
     {
       title: "Exercise details",
       description:
         "Single exercise by id (category, muscle group, equipment, type, preview media). Use media.gifUrl to show the movement.",
       inputSchema: GetExerciseInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      scope: "training:read",
+      access: "read",
     },
     async (input: z.infer<typeof GetExerciseInput>) => {
-      requireScope(auth, "training:read");
       const e = await fitailyGet<RawExercise>(accessToken, `/exercises/${input.id}`);
       return jsonResult(trimExercise(e));
     },
   );
 
-  server.registerTool(
+  registerTool(
     "create_exercise",
     {
       title: "Create a custom exercise",
       description:
         "WRITE: create a custom exercise for the current user. An explicit request to add it is consent — call it without asking again; otherwise confirm name, category and instructions first. Use search_exercises first to avoid duplicates and to find a referenceExerciseId for a preview GIF. Set submitForReview to propose it for the global catalog.",
       inputSchema: CreateExerciseInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      scope: "training:write",
+      access: "write",
     },
     async (input: z.infer<typeof CreateExerciseInput>) => {
-      requireScope(auth, "training:write");
       const created = await fitailySend<RawExercise>(accessToken, "POST", "/exercises", {
         name: input.name,
         category: input.category,
@@ -136,18 +134,17 @@ export function registerExerciseTools(server: McpServer, auth: McpAuth, accessTo
     },
   );
 
-  server.registerTool(
+  registerTool(
     "set_exercise_media",
     {
       title: "Attach a generated animation",
       description:
         "WRITE: attach a generated GIF/WebP (by URL) to one of the user's own exercises. Generate the animation first, then call this with the resulting URL. Only works on exercises owned by the current user.",
       inputSchema: SetExerciseMediaInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      scope: "training:write",
+      access: "write",
     },
     async (input: z.infer<typeof SetExerciseMediaInput>) => {
-      requireScope(auth, "training:write");
       const updated = await fitailySend<RawExercise>(accessToken, "POST", `/exercises/${input.exerciseId}/media`, {
         gifUrl: input.gifUrl,
       });
@@ -155,18 +152,17 @@ export function registerExerciseTools(server: McpServer, auth: McpAuth, accessTo
     },
   );
 
-  server.registerTool(
+  registerTool(
     "upload_exercise_media",
     {
       title: "Upload exercise media",
       description:
         "WRITE: upload a generated GIF/WebP file (base64 data URI) to one of the user's own exercises. The backend validates the format, stores it, generates a thumbnail, assigns the URLs and returns technical metadata — all in one call. Use set_exercise_media instead when you only have a public URL. Note: the base64 payload must fit the MCP body limit (~700 KB binary).",
       inputSchema: UploadExerciseMediaInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      scope: "training:write",
+      access: "write",
     },
     async (input: z.infer<typeof UploadExerciseMediaInput>) => {
-      requireScope(auth, "training:write");
       const res = await fitailySend<RawExercise & { metadata?: unknown }>(
         accessToken,
         "POST",
@@ -183,18 +179,17 @@ export function registerExerciseTools(server: McpServer, auth: McpAuth, accessTo
     },
   );
 
-  server.registerTool(
+  registerTool(
     "get_exercise_media",
     {
       title: "Get exercise animation",
       description:
         "Read an exercise's animation so you can actually see it: returns the public GIF URL, technical metadata (dimensions, frame count, duration, loop) and a PNG contact sheet as MCP image content. Set includeFrames to also get individual frames as separate images. Use it to study the movement before generating a new animation.",
       inputSchema: GetExerciseMediaInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      scope: "training:read",
+      access: "read",
     },
     async (input: z.infer<typeof GetExerciseMediaInput>) => {
-      requireScope(auth, "training:read");
       const e = await fitailyGet<RawExercise>(accessToken, `/exercises/${input.exerciseId}`);
       const gifUrl = mediaUrl(e.gifUrl);
       if (!gifUrl) {

@@ -1,28 +1,29 @@
 import type { McpServer } from "@modelcontextprotocol/server";
+import { createRegisterTool } from "./define-tool.js";
+import { EmptyInput } from "../schemas/common.js";
 import { z } from "zod";
 import { fitailyGet, fitailySend } from "../api/fitaily-client.js";
 import type { McpAuth } from "../auth/verify.js";
-import { requireScope } from "../auth/verify.js";
-import { JsonObjectOutput, jsonResult } from "../utils/result.js";
+import { jsonResult } from "../utils/result.js";
 
 export function registerAgentMemoryTools(server: McpServer, auth: McpAuth, accessToken: string): void {
-  server.registerTool(
+  const registerTool = createRegisterTool(server, { auth, accessToken });
+  registerTool(
     "list_agent_memory",
     {
       title: "List saved agent memory",
       description:
         "Lists the authenticated user's saved preferences and context. Use this to review what the assistant remembers.",
-      inputSchema: z.object({}),
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      inputSchema: EmptyInput,
+      scope: "agent:read",
+      access: "read",
     },
     async () => {
-      requireScope(auth, "agent:read");
       return jsonResult(await fitailyGet(accessToken, "/agent-memory"));
     },
   );
 
-  server.registerTool(
+  registerTool(
     "save_agent_memory",
     {
       title: "Save agent memory",
@@ -33,27 +34,25 @@ export function registerAgentMemoryTools(server: McpServer, auth: McpAuth, acces
         memoryKey: z.string().min(1).max(80),
         value: z.string().min(1).max(500),
       }),
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+      scope: "agent:write",
+      access: "destructive",
     },
     async (input) => {
-      requireScope(auth, "agent:write");
       return jsonResult(await fitailySend(accessToken, "POST", "/agent-memory", input));
     },
   );
 
-  server.registerTool(
+  registerTool(
     "delete_agent_memory",
     {
       title: "Delete agent memory",
       description:
         "DESTRUCTIVE: permanently delete one saved memory item by its id. Confirm the exact item with the user first.",
       inputSchema: z.object({ id: z.string().min(1) }),
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+      scope: "agent:write",
+      access: "destructive",
     },
     async ({ id }) => {
-      requireScope(auth, "agent:write");
       return jsonResult(await fitailySend(accessToken, "DELETE", `/agent-memory/${encodeURIComponent(id)}`));
     },
   );

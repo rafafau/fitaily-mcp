@@ -1,16 +1,16 @@
 import type { McpServer } from "@modelcontextprotocol/server";
+import { createRegisterTool } from "./define-tool.js";
 import { z } from "zod";
 import { fitailyGet, fitailySend } from "../api/fitaily-client.js";
 import { listOf, type FoodProduct } from "../api/types.js";
 import type { McpAuth } from "../auth/verify.js";
-import { requireScope } from "../auth/verify.js";
 import {
   CreateMyProductInput,
   DeleteMyProductInput,
   ListMyProductsInput,
   UpdateMyProductInput,
 } from "../schemas/common.js";
-import { JsonObjectOutput, jsonResult } from "../utils/result.js";
+import { jsonResult } from "../utils/result.js";
 
 function productSummary(product: FoodProduct): Record<string, unknown> {
   return {
@@ -37,18 +37,18 @@ function productSummary(product: FoodProduct): Record<string, unknown> {
 
 /** CRUD for the authenticated user's own products in the Fitaily catalog. */
 export function registerProductTools(server: McpServer, auth: McpAuth, accessToken: string): void {
-  server.registerTool(
+  const registerTool = createRegisterTool(server, { auth, accessToken });
+  registerTool(
     "get_my_products",
     {
       title: "Your saved products",
       description:
         "List food products created by the user, including their per-100g/ml nutrition and share_with_community/approval_status. Use an id from this list to edit or delete a product.",
       inputSchema: ListMyProductsInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      scope: "nutrition:read",
+      access: "read",
     },
     async (input: z.infer<typeof ListMyProductsInput>) => {
-      requireScope(auth, "nutrition:read");
       const response = await fitailyGet<unknown>(accessToken, "/products/my-products", {
         limit: input.limit ?? 50,
         offset: input.offset ?? 0,
@@ -58,18 +58,17 @@ export function registerProductTools(server: McpServer, auth: McpAuth, accessTok
     },
   );
 
-  server.registerTool(
+  registerTool(
     "create_my_product",
     {
       title: "Create a saved product",
       description:
         "WRITE: save a food product to the user's private product catalog. Nutrition values are per 100 g or ml. An explicit request to add it is consent: ask only for missing name, unit or macros, and never invent values. Set shareWithCommunity=true only when the user explicitly asks to share it with the community — the product is then submitted for community review (approval_status PENDING) instead of staying private; omit it to keep the product private.",
       inputSchema: CreateMyProductInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      scope: "nutrition:write",
+      access: "write",
     },
     async (input: z.infer<typeof CreateMyProductInput>) => {
-      requireScope(auth, "nutrition:write");
       const { shareWithCommunity, ...body } = input;
       const product = await fitailySend<FoodProduct>(accessToken, "POST", "/products", {
         ...body,
@@ -79,18 +78,17 @@ export function registerProductTools(server: McpServer, auth: McpAuth, accessTok
     },
   );
 
-  server.registerTool(
+  registerTool(
     "update_my_product",
     {
       title: "Update a saved product",
       description:
         "WRITE: edit a product created by the user. Provide its id and only changed fields; existing nutrition and optional details are preserved. Confirm the proposed changes first. shareWithCommunity=true submits the product to the community catalog for review, false makes it private again; omit it to leave sharing unchanged.",
       inputSchema: UpdateMyProductInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+      scope: "nutrition:write",
+      access: "destructive",
     },
     async (input: z.infer<typeof UpdateMyProductInput>) => {
-      requireScope(auth, "nutrition:write");
       const existing = await fitailyGet<FoodProduct>(accessToken, `/products/${encodeURIComponent(input.id)}`);
       const product = await fitailySend<FoodProduct>(accessToken, "PUT", `/products/${encodeURIComponent(input.id)}`, {
         name: input.name ?? existing.name,
@@ -130,17 +128,16 @@ export function registerProductTools(server: McpServer, auth: McpAuth, accessTok
     },
   );
 
-  server.registerTool(
+  registerTool(
     "delete_my_product",
     {
       title: "Delete a saved product",
       description: "WRITE: permanently delete a product created by the user. Confirm using its name before deletion.",
       inputSchema: DeleteMyProductInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+      scope: "nutrition:write",
+      access: "destructive",
     },
     async (input: z.infer<typeof DeleteMyProductInput>) => {
-      requireScope(auth, "nutrition:write");
       await fitailySend(accessToken, "DELETE", `/products/${encodeURIComponent(input.id)}`);
       return jsonResult({ deleted: input.id });
     },

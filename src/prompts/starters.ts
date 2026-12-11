@@ -33,8 +33,8 @@ export const STARTER_PROMPTS = [
     name: "recipe_for_today",
     title: "Find a recipe for today",
     description: "Find recipes that fit the calories and macros remaining today.",
-    tools: ["find_recipes_for_remaining_macros"],
-    text: "Suggest a recipe that fits the calories and macros I have left today. Use find_recipes_for_remaining_macros and base nutrition details only on its results or information I provide. Reply in the user's language.",
+    tools: ["get_today_nutrition", "search_public_recipes"],
+    text: "Suggest a recipe that fits the calories and macros I have left today. Start with get_today_nutrition to see what is left of today's budget, then search_public_recipes with maxCalories set to the remaining calories and a protein target (sort=protein_desc). Base nutrition details only on returned Fitaily data or information I provide. Reply in the user's language.",
   },
   {
     name: "training_week_review",

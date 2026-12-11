@@ -1,4 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/server";
+import { createRegisterTool } from "./define-tool.js";
 import { z } from "zod";
 import { fitailyGet } from "../api/fitaily-client.js";
 import {
@@ -9,39 +10,36 @@ import {
   type MuscleActivation,
 } from "../api/types.js";
 import type { McpAuth } from "../auth/verify.js";
-import { requireScope } from "../auth/verify.js";
-import { ExerciseHistoryInput, MuscleActivationInput } from "../schemas/common.js";
+import { ExerciseHistoryInput, MuscleActivationInput, EmptyInput } from "../schemas/common.js";
 import { daysAgo } from "../utils/dates.js";
-import { JsonObjectOutput, jsonResult } from "../utils/result.js";
+import { round } from "../utils/numbers.js";
+import { jsonResult } from "../utils/result.js";
 import { convertWeight, getUserUnits, isImperial } from "../utils/units.js";
-
-function round(value: unknown, digits = 1): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? Math.round(value * 10 ** digits) / 10 ** digits : null;
-}
 
 /**
  * Strength progress: personal records, per-exercise history and muscle load.
  * The backend aggregates completed sets — the model should not re-derive them.
  */
 export function registerStrengthStatsTools(server: McpServer, auth: McpAuth, accessToken: string): void {
-  server.registerTool(
+  const registerTool = createRegisterTool(server, { auth, accessToken });
+  registerTool(
     "get_personal_records",
     {
       title: "Personal records",
       description:
         "All current personal records (1RM, max weight, max reps, max volume, best time) with the previous value so you can show the delta.",
-      inputSchema: z.object({}),
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      inputSchema: EmptyInput,
+      scope: "training:read",
+      access: "read",
     },
     async () => {
-      requireScope(auth, "training:read");
+      const unitsPromise = getUserUnits(accessToken);
       const res = await fitailyGet<ExerciseRecord[] | { records?: ExerciseRecord[] }>(
         accessToken,
         "/exercises/records/all",
       );
       const list = listOf<ExerciseRecord>(res, "records");
-      const units = await getUserUnits(accessToken);
+      const units = await unitsPromise;
       const imperial = isImperial(units);
       return jsonResult({
         count: list.length,
@@ -63,25 +61,25 @@ export function registerStrengthStatsTools(server: McpServer, auth: McpAuth, acc
     },
   );
 
-  server.registerTool(
+  registerTool(
     "get_exercise_history",
     {
       title: "Exercise history",
       description:
         "Completed sets of one exercise over the last N months (default 12, max 24), newest first — use it to judge progression before recommending loads.",
       inputSchema: ExerciseHistoryInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      scope: "training:read",
+      access: "read",
     },
     async (input: z.infer<typeof ExerciseHistoryInput>) => {
-      requireScope(auth, "training:read");
+      const unitsPromise = getUserUnits(accessToken);
       const res = await fitailyGet<ExerciseSession[] | { sessions?: ExerciseSession[] }>(
         accessToken,
         `/workouts/exercise-history/${encodeURIComponent(input.exerciseId)}`,
         { months: input.months ?? 12 },
       );
       const sessions = listOf<ExerciseSession>(res, "sessions");
-      const units = await getUserUnits(accessToken);
+      const units = await unitsPromise;
       const imperial = isImperial(units);
       return jsonResult({
         exercise_id: input.exerciseId,
@@ -113,18 +111,17 @@ export function registerStrengthStatsTools(server: McpServer, auth: McpAuth, acc
     },
   );
 
-  server.registerTool(
+  registerTool(
     "get_muscle_activation",
     {
       title: "Muscle activation",
       description:
         "Completed sets per exercise since a date (default 30 days), for balance analysis: which muscles were trained and which were neglected.",
       inputSchema: MuscleActivationInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      scope: "training:read",
+      access: "read",
     },
     async (input) => {
-      requireScope(auth, "training:read");
       const since = input.since ?? daysAgo(30);
       const res = await fitailyGet<MuscleActivation[] | { exercises?: MuscleActivation[] }>(
         accessToken,

@@ -1,26 +1,26 @@
 import type { McpServer } from "@modelcontextprotocol/server";
+import { createRegisterTool } from "./define-tool.js";
 import { fitailyGet } from "../api/fitaily-client.js";
 import { z } from "zod";
 import { listOf, type FoodProduct } from "../api/types.js";
 import type { McpAuth } from "../auth/verify.js";
-import { requireScope } from "../auth/verify.js";
 import { FoodSearchInput, BarcodeInput } from "../schemas/common.js";
-import { JsonObjectOutput, jsonResult } from "../utils/result.js";
+import { jsonResult } from "../utils/result.js";
 
 /** Product catalog search — macros first, so add_meal never invents numbers. */
 export function registerFoodTools(server: McpServer, auth: McpAuth, accessToken: string): void {
-  server.registerTool(
+  const registerTool = createRegisterTool(server, { auth, accessToken });
+  registerTool(
     "search_foods",
     {
       title: "Search foods",
       description:
         "Search the food catalog by name (per-100g macros, servings). Call this before add_meal when the user names a product instead of giving macros. If a dish name has no match, retry with the simpler ingredient name (e.g. “scrambled eggs” → “egg”); no result does not block logging — call estimate_meal (AI, uses the user's quota) or estimate from standard nutrition values and label it as an estimate.",
       inputSchema: FoodSearchInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      scope: "nutrition:read",
+      access: "read",
     },
     async (input: z.infer<typeof FoodSearchInput>) => {
-      requireScope(auth, "nutrition:read");
       const res = await fitailyGet<unknown>(accessToken, "/products", {
         search: input.query,
         limit: input.limit ?? 10,
@@ -44,17 +44,16 @@ export function registerFoodTools(server: McpServer, auth: McpAuth, accessToken:
     },
   );
 
-  server.registerTool(
+  registerTool(
     "get_food_by_barcode",
     {
       title: "Find food by barcode",
       description: "Look up a product by barcode (per-100g macros).",
       inputSchema: BarcodeInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      scope: "nutrition:read",
+      access: "read",
     },
     async (input: z.infer<typeof BarcodeInput>) => {
-      requireScope(auth, "nutrition:read");
       const p = await fitailyGet<FoodProduct>(accessToken, `/products/barcode/${encodeURIComponent(input.code)}`);
       return jsonResult({
         id: p.id,

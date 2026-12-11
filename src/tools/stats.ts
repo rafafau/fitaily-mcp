@@ -1,4 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/server";
+import { createRegisterTool } from "./define-tool.js";
 import { z } from "zod";
 import { fitailyGet, fitailySend } from "../api/fitaily-client.js";
 import {
@@ -12,8 +13,7 @@ import {
   type NutritionHistoryRow,
   type NutritionStats,
 } from "../api/types.js";
-import type { McpAuth } from "../auth/verify.js";
-import { requireScope } from "../auth/verify.js";
+import { requireScope, type McpAuth } from "../auth/verify.js";
 import {
   NutritionStatsInput,
   ActivityStatsInput,
@@ -21,32 +21,30 @@ import {
   NutritionHistoryInput,
   MetricTrendInput,
   ForecastInput,
+  EmptyInput,
 } from "../schemas/common.js";
 import { resolvePeriod } from "../utils/dates.js";
-import { JsonObjectOutput, jsonResult } from "../utils/result.js";
-import { convertGoalValue, convertWeight, convertWeightStats, getUserUnits, isImperial } from "../utils/units.js";
-
-function round(value: unknown, digits = 1): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? Math.round(value * 10 ** digits) / 10 ** digits : null;
-}
+import { jsonResult } from "../utils/result.js";
+import { round } from "../utils/numbers.js";
+import { convertWeight, convertWeightStats, getUserUnits, isImperial } from "../utils/units.js";
 
 /**
  * Period aggregates (nutrition / activity / measurements).
  * Separate from the raw history tools: these answer "how did the week go".
  */
 export function registerStatsTools(server: McpServer, auth: McpAuth, accessToken: string): void {
-  server.registerTool(
+  const registerTool = createRegisterTool(server, { auth, accessToken });
+  registerTool(
     "get_nutrition_stats",
     {
       title: "Nutrition statistics",
       description:
         "Nutrition aggregates over a period: totals, daily averages, entries per meal type and how many days hit the calorie goal. Defaults to the last 30 days.",
       inputSchema: NutritionStatsInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      scope: "nutrition:read",
+      access: "read",
     },
     async (input: z.infer<typeof NutritionStatsInput>) => {
-      requireScope(auth, "nutrition:read");
       const { from, to } = resolvePeriod(input.from, input.to);
       const stats = await fitailyGet<NutritionStats>(accessToken, "/nutrition/stats", {
         startDate: from,
@@ -63,18 +61,17 @@ export function registerStatsTools(server: McpServer, auth: McpAuth, accessToken
     },
   );
 
-  server.registerTool(
+  registerTool(
     "get_activity_stats",
     {
       title: "Activity statistics",
       description:
         "Activity aggregates over a period: total duration, calories burned, distance and a per-type breakdown. Defaults to the last 30 days.",
       inputSchema: ActivityStatsInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      scope: "training:read",
+      access: "read",
     },
     async (input: z.infer<typeof ActivityStatsInput>) => {
-      requireScope(auth, "training:read");
       const { from, to } = resolvePeriod(input.from, input.to);
       const stats = await fitailyGet<ActivityStats>(accessToken, "/activity/stats", {
         startDate: from,
@@ -90,24 +87,24 @@ export function registerStatsTools(server: McpServer, auth: McpAuth, accessToken
     },
   );
 
-  server.registerTool(
+  registerTool(
     "get_measurement_stats",
     {
       title: "Measurement statistics",
       description:
         "Body measurement aggregates over a period: min/max/average/first/latest for weight, body fat, muscle mass and BMI. Defaults to the last 30 days.",
       inputSchema: MeasurementStatsInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      scope: "progress:read",
+      access: "read",
     },
     async (input: z.infer<typeof MeasurementStatsInput>) => {
-      requireScope(auth, "progress:read");
       const { from, to } = resolvePeriod(input.from, input.to);
+      const unitsPromise = getUserUnits(accessToken);
       const stats = await fitailyGet<MeasurementStats>(accessToken, "/measurements/stats", {
         startDate: from,
         endDate: to,
       });
-      const units = await getUserUnits(accessToken);
+      const units = await unitsPromise;
       const imperial = isImperial(units);
       const weightStats = stats?.weight as
         | {
@@ -140,18 +137,18 @@ export function registerStatsTools(server: McpServer, auth: McpAuth, accessToken
     },
   );
 
-  server.registerTool(
+  registerTool(
     "get_goal_progress",
     {
       title: "Goal progress",
       description:
         "Progress of every active goal (weight, workouts, custom): current vs target, percent complete and whether it is on track. Nutrition goals are excluded — use get_nutrition_goals.",
-      inputSchema: z.object({}),
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      inputSchema: EmptyInput,
+      scope: "progress:read",
+      access: "read",
     },
     async () => {
-      requireScope(auth, "progress:read");
+      const unitsPromise = getUserUnits(accessToken);
       const [progressRes, goalsRes] = await Promise.all([
         fitailyGet<GoalProgress[] | { goals?: GoalProgress[] }>(accessToken, "/goals/progress"),
         fitailyGet<Goal[] | { goals?: Goal[] }>(accessToken, "/goals"),
@@ -159,7 +156,7 @@ export function registerStatsTools(server: McpServer, auth: McpAuth, accessToken
       const progressList = listOf<GoalProgress>(progressRes, "goals");
       const goalList = listOf<Goal>(goalsRes, "goals", "items");
       const byId = new Map(goalList.map((g) => [String(g.id), g]));
-      const units = await getUserUnits(accessToken);
+      const units = await unitsPromise;
       const imperial = isImperial(units);
 
       const goals = progressList.map((p) => {
@@ -168,10 +165,10 @@ export function registerStatsTools(server: McpServer, auth: McpAuth, accessToken
           id: p.goalId ?? null,
           type: goal.type ?? null,
           name: goal.name ?? null,
-          current: imperial ? convertGoalValue(goal.currentValue, true) : round(goal.currentValue, 2),
-          target: imperial ? convertGoalValue(goal.targetValue, true) : round(goal.targetValue, 2),
+          current: imperial ? convertWeight(goal.currentValue, true) : round(goal.currentValue, 2),
+          target: imperial ? convertWeight(goal.targetValue, true) : round(goal.targetValue, 2),
           unit: goal.unit ?? null,
-          remaining: imperial ? convertGoalValue(p.remaining, true) : round(p.remaining, 2),
+          remaining: imperial ? convertWeight(p.remaining, true) : round(p.remaining, 2),
           percent: round(p.percentComplete, 1),
           on_track: p.isOnTrack ?? null,
           days_remaining: p.daysRemaining ?? null,
@@ -183,18 +180,17 @@ export function registerStatsTools(server: McpServer, auth: McpAuth, accessToken
     },
   );
 
-  server.registerTool(
+  registerTool(
     "query_nutrition_history",
     {
-      title: "Nutrition history by food",
+      title: "Nutrition history aggregated by product",
       description:
         "Meals aggregated by product over a period: how many times it was eaten and the average calories/macros per occurrence. Answers 'what do I eat most often' without listing every entry.",
       inputSchema: NutritionHistoryInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      scope: "nutrition:read",
+      access: "read",
     },
     async (input: z.infer<typeof NutritionHistoryInput>) => {
-      requireScope(auth, "nutrition:read");
       const res = await fitailyGet<NutritionHistoryRow[] | { items?: NutritionHistoryRow[] }>(
         accessToken,
         "/stats/nutrition-history",
@@ -223,31 +219,39 @@ export function registerStatsTools(server: McpServer, auth: McpAuth, accessToken
     },
   );
 
-  server.registerTool(
+  registerTool(
     "get_metric_trend",
     {
       title: "Metric trend",
       description:
-        "Daily series for one metric: measurements (weight/bodyFat/bmi/muscleMass), nutrition (calories/protein/carbs/fat), workouts (duration/burnedCalories) or hydration (amount). Returns points, delta and start/end values — ideal for a trend summary or a chart.",
+        'Daily series for one metric. Two modes: (1) category+metric — measurements (weight/bodyFat/bmi/muscleMass), nutrition (calories/protein/carbs/fat), workouts (duration/burnedCalories) or hydration (amount); returns points, delta and start/end values, ideal for a trend summary or a chart (needs progress:read). (2) metricId — an analytics metric id from get_available_metrics (e.g. "nutrition.calories", "body.weight"); returns the series with period/freshness metadata (needs analytics:read). To compare two periods, call twice with different from/to.',
       inputSchema: MetricTrendInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      scope: null,
+      access: "read",
     },
     async (input: z.infer<typeof MetricTrendInput>) => {
+      if (input.metricId) {
+        requireScope(auth, "analytics:read");
+        const { from, to } = resolvePeriod(input.from, input.to);
+        const data = await fitailyGet(accessToken, "/analytics/metric-trend", { metric: input.metricId, from, to });
+        return jsonResult(data);
+      }
       requireScope(auth, "progress:read");
       const { from, to } = resolvePeriod(input.from, input.to);
+      const unitsPromise = getUserUnits(accessToken);
       const trend = await fitailyGet<MetricTrend>(accessToken, "/stats/metric-trend", {
-        category: input.category,
+        category: input.category ?? "measurement",
         metric: input.metric,
         startDate: from,
         endDate: to,
       });
-      const units = await getUserUnits(accessToken);
+      const units = await unitsPromise;
       const imperial = isImperial(units);
-      const isWeightTrend = input.category === "measurement" && (input.metric ?? "").toLowerCase() === "weight";
+      const isWeightTrend =
+        (input.category ?? "measurement") === "measurement" && (input.metric ?? "").toLowerCase() === "weight";
       const points = Array.isArray(trend?.points) ? trend.points : [];
       return jsonResult({
-        category: trend?.category ?? input.category,
+        category: trend?.category ?? input.category ?? "measurement",
         metric: trend?.metric ?? input.metric ?? null,
         unit: imperial && isWeightTrend ? "lbs" : (trend?.unit ?? null),
         points:
@@ -263,24 +267,24 @@ export function registerStatsTools(server: McpServer, auth: McpAuth, accessToken
     },
   );
 
-  server.registerTool(
+  registerTool(
     "get_forecast",
     {
       title: "Progress forecast",
       description:
         "TimesFM time-series forecast for one metric (weight, body fat, muscle, activity, food macros). Returns daily points with confidence bands. Needs enough history (metric-specific minimum) and is limited to 10 requests/minute; results are cached for 6h. Use it only when the user asks about the future (e.g. 'when will I reach my target weight'), not for current values.",
       inputSchema: ForecastInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      scope: "progress:read",
+      access: "read",
     },
     async (input: z.infer<typeof ForecastInput>) => {
-      requireScope(auth, "progress:read");
+      const unitsPromise = getUserUnits(accessToken);
       const res = await fitailySend<Forecast>(accessToken, "POST", "/predictions/forecast", {
         metric: input.metric,
         predictionDays: input.predictionDays ?? 14,
       });
       const forecast = res?.forecast ?? [];
-      const units = await getUserUnits(accessToken);
+      const units = await unitsPromise;
       const imperial = isImperial(units);
       const weightMetrics = new Set(["weight", "bodyFat", "muscleMass", "waterMass", "boneMass"]);
       const isWeightMetric = weightMetrics.has(input.metric);

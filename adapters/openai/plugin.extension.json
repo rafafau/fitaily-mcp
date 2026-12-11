@@ -46,8 +46,8 @@
             {
               "description": "Suggest recipes that fit the remaining daily macros.",
               "prompt": "What should I eat for dinner to hit my protein goal?",
-              "tools_triggered": "get_today_nutrition, find_recipes_for_remaining_macros",
-              "expected_behavior": "Ranks public recipes that fit what is left of the calorie and protein budget and returns projected per-serving macros with a match score."
+              "tools_triggered": "get_today_nutrition, search_public_recipes",
+              "expected_behavior": "Checks what is left of today's calorie and protein budget and returns public recipes that fit it, ranked by protein."
             }
           ],
           "negative": [

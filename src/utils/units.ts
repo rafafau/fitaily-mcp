@@ -6,7 +6,7 @@ const CM_PER_INCH = 2.54;
 const INCH_PER_FOOT = 12;
 
 /** Konwertuje kilogramy na funty (1 decimal place). Zwraca null dla null/undefined. */
-export function kgToLbs(kg: number | null | undefined): number | null {
+function kgToLbs(kg: number | null | undefined): number | null {
   if (kg === null || kg === undefined) return null;
   return Math.round(kg * LB_PER_KG * 10) / 10;
 }
@@ -43,21 +43,17 @@ export function convertWeightStats(
   imperial: boolean,
 ) {
   if (!stats) return stats;
+  const convert = (v: number | null | undefined) => (imperial ? kgToLbs(v ?? null) : (v ?? null));
   return {
-    min: imperial ? kgToLbs(stats.min ?? null) : (stats.min ?? null),
-    max: imperial ? kgToLbs(stats.max ?? null) : (stats.max ?? null),
-    avg: imperial ? kgToLbs(stats.avg ?? null) : (stats.avg ?? null),
-    latest: imperial ? kgToLbs(stats.latest ?? null) : (stats.latest ?? null),
-    first: imperial ? kgToLbs(stats.first ?? null) : (stats.first ?? null),
+    min: convert(stats.min),
+    max: convert(stats.max),
+    avg: convert(stats.avg),
+    latest: convert(stats.latest),
+    first: convert(stats.first),
   };
 }
 
 /** Konwertuje pojedynczą wagę (kg → lbs gdy imperial). */
 export function convertWeight(kg: number | null | undefined, imperial: boolean): number | null {
   return imperial ? kgToLbs(kg) : (kg ?? null);
-}
-
-/** Konwertuje wartość celu (current/target/remaining) gdy typ to waga i jednostki imperialne. */
-export function convertGoalValue(value: number | null | undefined, imperial: boolean): number | null {
-  return imperial ? kgToLbs(value) : (value ?? null);
 }

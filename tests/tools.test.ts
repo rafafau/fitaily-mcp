@@ -81,7 +81,7 @@ function wire(
 describe("tool and starter prompt metadata", () => {
   it("gives all tools a title and explicit behavior annotations", () => {
     wire();
-    expect(definitions.size).toBe(88);
+    expect(definitions.size).toBe(84);
     for (const [name, definition] of definitions) {
       expect(definition.title?.trim(), name).toBeTruthy();
       expect(definition.annotations, name).toBeDefined();
@@ -697,7 +697,7 @@ describe("recipe catalog", () => {
     expect(out.content[0].text).toContain("6");
   });
 
-  it("get_public_recipe fetches by slug", async () => {
+  it("get_recipe fetches a public recipe by slug", async () => {
     wire();
     stubFetch({
       "/recipes/public/kurczak": {
@@ -710,9 +710,26 @@ describe("recipe catalog", () => {
         steps: [{ instruction: "Upiecz" }],
       },
     });
-    const out = await handlers.get("get_public_recipe")!({ slug: "kurczak" });
+    const out = await handlers.get("get_recipe")!({ slug: "kurczak" });
     expect(out.content[0].text).toContain("Pierś");
     expect(out.content[0].text).toContain("kcal_per_serving");
+    expect(calls[0].url).toContain("/recipes/public/kurczak");
+  });
+
+  it("get_recipe fetches a saved recipe by id", async () => {
+    wire();
+    stubFetch({
+      "/recipes/r1": {
+        id: "r1",
+        name: "Rosół",
+        servings: 4,
+        ingredients: [{ productName: "Kurczak", amount: 1, unit: "szt" }],
+        steps: [{ instruction: "Ugotuj" }],
+      },
+    });
+    const out = await handlers.get("get_recipe")!({ id: "r1" });
+    expect(out.content[0].text).toContain("Kurczak");
+    expect(calls[0].url).toContain("/recipes/r1");
   });
 
   it("favorite_recipe toggles POST/DELETE", async () => {
@@ -730,35 +747,6 @@ describe("recipe catalog", () => {
     const out = await handlers.get("rate_recipe")!({ recipeId: "r1", rating: 4 });
     expect(calls[0].body.rating).toBe(4);
     expect(out.content[0].text).toContain('"rating":4');
-  });
-
-  it("find_recipes_for_remaining_macros uses the day budget", async () => {
-    wire();
-    stubFetch({
-      "/nutrition/day-summary": {
-        date: "2026-10-19",
-        remaining: { calories: 800, protein: 60, carbs: 80, fat: 20 },
-      },
-      "/recipes/public": {
-        data: [
-          {
-            id: "r1",
-            name: "Omlet",
-            nutrition: { caloriesPerServing: 300, proteinPerServing: 25, carbsPerServing: 5, fatPerServing: 20 },
-          },
-          {
-            id: "r2",
-            name: "Tort",
-            nutrition: { caloriesPerServing: 900, proteinPerServing: 10, carbsPerServing: 100, fatPerServing: 40 },
-          },
-        ],
-      },
-    });
-    const out = await handlers.get("find_recipes_for_remaining_macros")!({ date: "2026-10-19", mealType: "lunch" });
-    const text = out.content[0].text;
-    expect(text).toContain("Omlet");
-    expect(text).not.toContain("Tort");
-    expect(text).toContain('"remaining_calories":800');
   });
 });
 
@@ -976,9 +964,10 @@ describe("period stats", () => {
       },
     });
     const out = await handlers.get("get_forecast")!({ metric: "weight", predictionDays: 7 });
-    expect(calls[0].method).toBe("POST");
-    expect(calls[0].body.metric).toBe("weight");
-    expect(calls[0].body.predictionDays).toBe(7);
+    const forecastCall = calls.find((c) => c.url.includes("/predictions/forecast"))!;
+    expect(forecastCall.method).toBe("POST");
+    expect(forecastCall.body.metric).toBe("weight");
+    expect(forecastCall.body.predictionDays).toBe(7);
     expect(out.content[0].text).toContain('"lower":81.2');
   });
 
@@ -1044,7 +1033,36 @@ describe("period stats", () => {
     expect(text).toContain('"category":"measurement"');
     expect(text).toContain('"delta":-0.4');
     expect(text).toContain('"endValue":74.8');
-    expect(calls[0].url).toContain("category=measurement");
+    expect(calls.find((c) => c.url.includes("/stats/metric-trend"))!.url).toContain("category=measurement");
+  });
+
+  it("get_metric_trend with metricId uses the analytics series", async () => {
+    wire();
+    stubFetch({
+      "/analytics/metric-trend": {
+        data: {
+          metric: "nutrition.calories",
+          unit: "kcal",
+          points: [{ date: "2026-10-19", value: 2100 }],
+          daysWithData: 1,
+        },
+      },
+    });
+    const out = await handlers.get("get_metric_trend")!({
+      metricId: "nutrition.calories",
+      from: "2026-10-01",
+      to: "2026-10-19",
+    });
+    expect(out.content[0].text).toContain("nutrition.calories");
+    expect(calls.find((c) => c.url.includes("/analytics/metric-trend"))!.url).toContain("metric=nutrition.calories");
+  });
+
+  it("get_metric_trend metricId requires the analytics scope", async () => {
+    wire("progress:read");
+    stubFetch({ "/analytics/metric-trend": { data: {} } });
+    await expect(handlers.get("get_metric_trend")!({ metricId: "nutrition.calories" })).rejects.toMatchObject({
+      status: 403,
+    });
   });
 });
 
@@ -1079,7 +1097,7 @@ describe("strength stats", () => {
       },
     });
     await handlers.get("get_exercise_history")!({ exerciseId: "e1", months: 6 });
-    expect(calls[0].url).toContain("months=6");
+    expect(calls.find((c) => c.url.includes("exercise-history"))!.url).toContain("months=6");
   });
 
   it("get_muscle_activation defaults since to 30 days ago", async () => {
@@ -1195,8 +1213,8 @@ describe("tool registry", () => {
       "get_diet_plan",
       "generate_diet_plan",
       "get_recipe_tags",
-      "get_public_recipe",
-      "find_recipes_for_remaining_macros",
+      "get_recipe",
+      "get_dashboard_data",
       "suggest_meal",
       "get_profile",
       "get_coach_plan",

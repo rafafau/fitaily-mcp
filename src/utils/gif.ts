@@ -79,7 +79,7 @@ function readLoopCount(buffer: Buffer): number | null {
 }
 
 /** Download, validate and decode a GIF into full composited RGBA frames. */
-export async function decodeGif(rawUrl: string): Promise<DecodedGif> {
+async function decodeGif(rawUrl: string): Promise<DecodedGif> {
   const buffer = await fetchWithGuard(rawUrl);
   const arrayBuffer = buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer;
   const parsed = parseGIF(arrayBuffer);
@@ -176,6 +176,10 @@ export async function buildContactSheet(decoded: DecodedGif, maxFrames: number, 
 }
 
 // --- Cache ---------------------------------------------------------------
+// Bounded (oldest evicted past the cap) so a long-lived process cannot grow
+// without limit. gifuct-js stays: sharp page extraction does not composite
+// disposal=3 frames onto the canvas (verified against synthetic GIFs).
+const CACHE_MAX_ENTRIES = 32;
 const cache = new Map<string, { expires: number; value: DecodedGif }>();
 
 /** Build individual frame PNGs (base64) for the evenly-picked frames. */
@@ -200,5 +204,10 @@ export async function decodeGifCached(rawUrl: string): Promise<DecodedGif> {
   if (hit && hit.expires > Date.now()) return hit.value;
   const value = await decodeGif(rawUrl);
   cache.set(rawUrl, { expires: Date.now() + CACHE_TTL_MS, value });
+  while (cache.size > CACHE_MAX_ENTRIES) {
+    const oldest = cache.keys().next().value;
+    if (oldest === undefined) break;
+    cache.delete(oldest);
+  }
   return value;
 }

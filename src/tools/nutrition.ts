@@ -1,10 +1,10 @@
 import type { McpServer } from "@modelcontextprotocol/server";
+import { createRegisterTool } from "./define-tool.js";
 import { randomUUID } from "crypto";
 import { fitailyGet, fitailySend, FitailyApiError } from "../api/fitaily-client.js";
 import { listOf, type MealSuggestion, type MealSuggestions, type NutritionGoals } from "../api/types.js";
 import type { CreatedEntity } from "../api/types.js";
 import type { McpAuth } from "../auth/verify.js";
-import { requireScope } from "../auth/verify.js";
 import { z } from "zod";
 import {
   TodayNutritionInput,
@@ -15,8 +15,10 @@ import {
   UpdateNutritionGoalsInput,
   SuggestMealInput,
   EstimateMealInput,
+  EmptyInput,
 } from "../schemas/common.js";
-import { JsonObjectOutput, jsonResult } from "../utils/result.js";
+import { addDays, today } from "../utils/dates.js";
+import { jsonResult } from "../utils/result.js";
 
 interface DaySummary {
   date: string;
@@ -57,13 +59,6 @@ interface AnalyzeFoodResponse {
   };
 }
 
-/** yyyy-MM-dd plus N days (for half-open backend ranges). */
-function addDays(day: string, n: number): string {
-  const d = new Date(day + "T00:00:00Z");
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
-
 function trimMeal(m: MealEntry): object {
   return {
     id: m.id,
@@ -78,7 +73,7 @@ function trimMeal(m: MealEntry): object {
 }
 
 async function mealsForDay(accessToken: string, date?: string): Promise<MealEntry[]> {
-  const day = date || new Date().toISOString().slice(0, 10);
+  const day = date || today();
   // Backend /nutrition uses a half-open range [gte, lt): a bare endDate is
   // midnight, so the same day would match nothing — bump it by one day.
   const res = await fitailyGet<unknown>(accessToken, "/nutrition", {
@@ -91,18 +86,18 @@ async function mealsForDay(accessToken: string, date?: string): Promise<MealEntr
 
 /** GET /api/nutrition/day-summary + item list — answers "what did I eat". */
 export function registerNutritionTools(server: McpServer, auth: McpAuth, accessToken: string): void {
-  server.registerTool(
+  const registerTool = createRegisterTool(server, { auth, accessToken });
+  registerTool(
     "get_today_nutrition",
     {
       title: "Today's nutrition",
       description:
         "Daily nutrition: consumed calories/macros, goals, remaining budget AND the itemized meal list. Defaults to today.",
       inputSchema: TodayNutritionInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      scope: "nutrition:read",
+      access: "read",
     },
     async (input: z.infer<typeof TodayNutritionInput>) => {
-      requireScope(auth, "nutrition:read");
       const [day, meals] = await Promise.all([
         fitailyGet<DaySummary>(accessToken, "/nutrition/day-summary", input.date ? { date: input.date } : {}),
         mealsForDay(accessToken, input.date),
@@ -125,17 +120,16 @@ export function registerNutritionTools(server: McpServer, auth: McpAuth, accessT
     },
   );
 
-  server.registerTool(
+  registerTool(
     "get_meal_history",
     {
       title: "Meal history",
       description: "Meal entries over a date range, optionally filtered by meal type.",
       inputSchema: MealHistoryInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      scope: "nutrition:read",
+      access: "read",
     },
     async (input: z.infer<typeof MealHistoryInput>) => {
-      requireScope(auth, "nutrition:read");
       const params: Record<string, string | number | undefined> = {
         startDate: input.from,
         endDate: addDays(input.to, 1),
@@ -148,35 +142,33 @@ export function registerNutritionTools(server: McpServer, auth: McpAuth, accessT
     },
   );
 
-  server.registerTool(
+  registerTool(
     "get_nutrition_goals",
     {
       title: "Nutrition goals",
       description: "Current daily calorie and macro goals.",
-      inputSchema: z.object({}),
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      inputSchema: EmptyInput,
+      scope: "nutrition:read",
+      access: "read",
     },
     async () => {
-      requireScope(auth, "nutrition:read");
       const goals = await fitailyGet<NutritionGoals>(accessToken, "/nutrition-goals", {});
       return jsonResult(goals);
     },
   );
 
-  server.registerTool(
+  registerTool(
     "suggest_meal",
     {
       title: "Meal suggestion",
       description:
         "What to eat next for a given meal type: the backend splits the remaining daily budget across meals and ranks candidates from the user's history, recipes and products. Returns projected macros and a match score; falls back to recipes when nothing fits.",
       inputSchema: SuggestMealInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      scope: "nutrition:read",
+      access: "read",
     },
     async (input: z.infer<typeof SuggestMealInput>) => {
-      requireScope(auth, "nutrition:read");
-      const date = input.date ?? new Date().toISOString().slice(0, 10);
+      const date = input.date ?? today();
       const res = await fitailyGet<MealSuggestions>(accessToken, "/meals/meal-suggestion/suggestions", {
         mealType: input.mealType,
         date,
@@ -204,18 +196,18 @@ export function registerNutritionTools(server: McpServer, auth: McpAuth, accessT
     },
   );
 
-  server.registerTool(
+  registerTool(
     "estimate_meal",
     {
       title: "Estimate a meal with AI",
       description:
         "READ: AI nutrition estimate from a free-text meal description, for mixed dishes or when search_foods has no match. Returns per-item and total kcal/macros. This is an estimate, not catalog data — label it as such and never treat it as a product id. Requires Fitaily Premium (or an active trial); use it only after the catalog misses.",
       inputSchema: EstimateMealInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+      scope: "nutrition:read",
+      access: "read",
+      openWorld: true,
     },
     async (input: z.infer<typeof EstimateMealInput>) => {
-      requireScope(auth, "nutrition:read");
       try {
         const res = await fitailySend<AnalyzeFoodResponse>(accessToken, "POST", "/analyze-food-text", {
           description: input.description,
@@ -257,34 +249,32 @@ export function registerNutritionTools(server: McpServer, auth: McpAuth, accessT
     },
   );
 
-  server.registerTool(
+  registerTool(
     "update_nutrition_goals",
     {
       title: "Update nutrition goals",
       description: "WRITE: change daily calorie/macro goals. Confirm the new numbers with the user first.",
       inputSchema: UpdateNutritionGoalsInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+      scope: "nutrition:write",
+      access: "destructive",
     },
     async (input: z.infer<typeof UpdateNutritionGoalsInput>) => {
-      requireScope(auth, "nutrition:write");
       const goals = await fitailySend<NutritionGoals>(accessToken, "PATCH", "/nutrition-goals", input);
       return jsonResult(goals);
     },
   );
 
-  server.registerTool(
+  registerTool(
     "add_meal",
     {
       title: "Log a meal",
       description:
         "WRITE: log a meal. An explicit request to add/log/save the meal is consent — call it without asking for permission again. If the user merely mentions what they ate, propose the entry and wait for agreement. Ask for all missing details (portion, meal type, macros) in one message, never one at a time. Macros are required — look them up with search_foods; if the catalog has no match, retry with the simpler ingredient name, then call estimate_meal (AI, uses the user's quota) or use a clearly labeled standard-nutrition estimate. Never invent a food id. clientRequestId: generate once per user request (uuid) and reuse it if you retry, so a retry never duplicates the meal.",
       inputSchema: AddMealInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      scope: "nutrition:write",
+      access: "write",
     },
     async (input: z.infer<typeof AddMealInput>) => {
-      requireScope(auth, "nutrition:write");
       const created = await fitailySend<CreatedEntity>(accessToken, "POST", "/nutrition", {
         mealType: input.mealType,
         foodName: input.foodName,
@@ -300,35 +290,33 @@ export function registerNutritionTools(server: McpServer, auth: McpAuth, accessT
     },
   );
 
-  server.registerTool(
+  registerTool(
     "update_meal",
     {
       title: "Update a meal",
       description:
         "WRITE: edit a logged meal by id (from get_today_nutrition/get_meal_history). Confirm with the user first.",
       inputSchema: UpdateMealInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+      scope: "nutrition:write",
+      access: "destructive",
     },
     async (input: z.infer<typeof UpdateMealInput>) => {
-      requireScope(auth, "nutrition:write");
       const { id, ...patch } = input;
       const updated = await fitailySend<MealEntry>(accessToken, "PUT", `/nutrition/${id}`, patch);
       return jsonResult({ meal: trimMeal(updated) });
     },
   );
 
-  server.registerTool(
+  registerTool(
     "delete_meal",
     {
       title: "Delete a meal",
       description: "WRITE: delete a logged meal by id. Confirm with the user first.",
       inputSchema: DeleteMealInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { destructiveHint: true, readOnlyHint: false, openWorldHint: false },
+      scope: "nutrition:write",
+      access: "destructive",
     },
     async (input) => {
-      requireScope(auth, "nutrition:write");
       await fitailySend(accessToken, "DELETE", `/nutrition/${input.id}`);
       return jsonResult({ deleted: input.id });
     },

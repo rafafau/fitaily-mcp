@@ -1,9 +1,10 @@
 import type { McpServer } from "@modelcontextprotocol/server";
+import { createRegisterTool } from "./define-tool.js";
+import { EmptyInput, IsoDateOptional } from "../schemas/common.js";
 import { z } from "zod";
 import { fitailyGet, fitailySend } from "../api/fitaily-client.js";
 import type { McpAuth } from "../auth/verify.js";
-import { requireScope } from "../auth/verify.js";
-import { JsonObjectOutput, jsonResult } from "../utils/result.js";
+import { jsonResult } from "../utils/result.js";
 
 const widgetSchema = z.object({
   id: z.string().min(1).max(80),
@@ -21,21 +22,16 @@ const dashboardConfigSchema = z.object({
   period: z.object({
     type: z.enum(["fixed", "rolling"]),
     days: z.number().int().min(1).max(366).optional(),
-    from: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/)
-      .optional(),
-    to: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/)
-      .optional(),
+    from: IsoDateOptional,
+    to: IsoDateOptional,
   }),
   layout: z.object({ columns: z.literal(12) }),
   widgets: z.array(widgetSchema).min(1).max(20),
 });
 
 export function registerDashboardTools(server: McpServer, auth: McpAuth, accessToken: string): void {
-  server.registerTool(
+  const registerTool = createRegisterTool(server, { auth, accessToken });
+  registerTool(
     "create_dashboard",
     {
       title: "Create dashboard",
@@ -47,49 +43,47 @@ export function registerDashboardTools(server: McpServer, auth: McpAuth, accessT
         config: dashboardConfigSchema,
         clientRequestId: z.string().min(1).max(128),
       }),
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      scope: "dashboards:write",
+      access: "write",
     },
     async (input) => {
-      requireScope(auth, "dashboards:write");
       const data = await fitailySend(accessToken, "POST", "/dashboards", input);
       return jsonResult(data);
     },
   );
 
-  server.registerTool(
-    "get_dashboard",
+  registerTool(
+    "get_dashboard_data",
     {
-      title: "Get dashboard",
-      description: "Gets a private dashboard configuration and its widget data.",
+      title: "Get dashboard data",
+      description:
+        "Gets a private dashboard's configuration and its computed widget data (by dashboardId). For today's headline numbers use get_dashboard_summary instead.",
       inputSchema: z.object({ dashboardId: z.string().min(1) }),
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      scope: "dashboards:read",
+      access: "read",
     },
     async (input) => {
-      requireScope(auth, "dashboards:read");
       const data = await fitailyGet(accessToken, `/dashboards/${encodeURIComponent(input.dashboardId)}/data`);
       return jsonResult(data);
     },
   );
 
-  server.registerTool(
+  registerTool(
     "list_dashboards",
     {
       title: "List dashboards",
       description: "Lists dashboards owned by the authenticated user.",
-      inputSchema: z.object({}),
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      inputSchema: EmptyInput,
+      scope: "dashboards:read",
+      access: "read",
     },
     async () => {
-      requireScope(auth, "dashboards:read");
       const data = await fitailyGet(accessToken, "/dashboards");
       return jsonResult(data);
     },
   );
 
-  server.registerTool(
+  registerTool(
     "update_dashboard",
     {
       title: "Update dashboard",
@@ -101,28 +95,26 @@ export function registerDashboardTools(server: McpServer, auth: McpAuth, accessT
         config: dashboardConfigSchema.optional(),
         expectedVersion: z.number().int().min(1),
       }),
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+      scope: "dashboards:write",
+      access: "destructive",
     },
     async (input) => {
-      requireScope(auth, "dashboards:write");
       const { dashboardId, ...body } = input;
       const data = await fitailySend(accessToken, "PUT", `/dashboards/${encodeURIComponent(dashboardId)}`, body);
       return jsonResult(data);
     },
   );
 
-  server.registerTool(
+  registerTool(
     "delete_dashboard",
     {
       title: "Delete dashboard",
       description: "Permanently deletes a dashboard after explicit user confirmation.",
       inputSchema: z.object({ dashboardId: z.string().min(1) }),
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+      scope: "dashboards:write",
+      access: "destructive",
     },
     async (input) => {
-      requireScope(auth, "dashboards:write");
       await fitailySend(accessToken, "DELETE", `/dashboards/${encodeURIComponent(input.dashboardId)}`);
       return jsonResult({ deleted: true, dashboardId: input.dashboardId });
     },

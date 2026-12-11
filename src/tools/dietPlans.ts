@@ -1,9 +1,9 @@
 import type { McpServer } from "@modelcontextprotocol/server";
+import { createRegisterTool } from "./define-tool.js";
 import { fitailyGet, fitailySend } from "../api/fitaily-client.js";
 import { z } from "zod";
 import { listOf } from "../api/types.js";
 import type { McpAuth } from "../auth/verify.js";
-import { requireScope } from "../auth/verify.js";
 import {
   ListDietPlansInput,
   GetDietPlanInput,
@@ -11,7 +11,7 @@ import {
   ActivateDietPlanInput,
   ExtendDietPlanInput,
 } from "../schemas/common.js";
-import { JsonObjectOutput, jsonResult } from "../utils/result.js";
+import { jsonResult } from "../utils/result.js";
 
 interface PlanMeal {
   id?: string;
@@ -117,18 +117,18 @@ function expandPlan(plan: DietPlan, maxDays: number): object {
 
 /** Diet plans: list, inspect, generate, activate, extend. */
 export function registerDietPlanTools(server: McpServer, auth: McpAuth, accessToken: string): void {
-  server.registerTool(
+  const registerTool = createRegisterTool(server, { auth, accessToken });
+  registerTool(
     "get_diet_plans",
     {
       title: "Diet plans",
       description:
         "The user's diet plans (or public templates with tab=discover). Returns headline targets only — call get_diet_plan for the day-by-day meals.",
       inputSchema: ListDietPlansInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      scope: "nutrition:read",
+      access: "read",
     },
     async (input: z.infer<typeof ListDietPlansInput>) => {
-      requireScope(auth, "nutrition:read");
       const res = await fitailyGet<unknown>(accessToken, "/diet-plans", {
         tab: input.tab ?? "mine",
         search: input.search,
@@ -143,18 +143,17 @@ export function registerDietPlanTools(server: McpServer, auth: McpAuth, accessTo
     },
   );
 
-  server.registerTool(
+  registerTool(
     "get_diet_plan",
     {
       title: "Diet plan details",
       description:
         "Full diet plan by id: day-by-day meals with per-meal and per-day macro totals. Use maxDays to keep long plans readable.",
       inputSchema: GetDietPlanInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      scope: "nutrition:read",
+      access: "read",
     },
     async (input: z.infer<typeof GetDietPlanInput>) => {
-      requireScope(auth, "nutrition:read");
       const res = await fitailyGet<DietPlan | { plan?: DietPlan; data?: DietPlan }>(
         accessToken,
         `/diet-plans/${input.id}`,
@@ -168,18 +167,17 @@ export function registerDietPlanTools(server: McpServer, auth: McpAuth, accessTo
     },
   );
 
-  server.registerTool(
+  registerTool(
     "generate_diet_plan",
     {
       title: "Generate a diet plan",
       description:
         "WRITE: generate a new diet plan and make it the active one (replaces the previous plan). Needs at least 3 recipes in the library or the public catalog — the catalog alone is enough. Templates: balanced, highprotein, lowcarb, keto, vegan, vegetarian. Confirm targets with the user first.",
       inputSchema: GenerateDietPlanInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+      scope: "nutrition:write",
+      access: "destructive",
     },
     async (input: z.infer<typeof GenerateDietPlanInput>) => {
-      requireScope(auth, "nutrition:write");
       const res = await fitailySend<unknown>(accessToken, "POST", "/diet-plans/generate", {
         template: input.template ?? "balanced",
         calorieTarget: input.calorieTarget ?? 2000,
@@ -202,18 +200,18 @@ export function registerDietPlanTools(server: McpServer, auth: McpAuth, accessTo
     },
   );
 
-  server.registerTool(
+  registerTool(
     "activate_diet_plan",
     {
       title: "Activate a diet plan",
       description:
         "WRITE: make an existing diet plan the active one, optionally from a given start date. An explicit request to activate it is consent — call it without asking again; otherwise show the plan and start date and wait for agreement.",
       inputSchema: ActivateDietPlanInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      scope: "nutrition:write",
+      access: "write",
+      idempotent: true,
     },
     async (input: z.infer<typeof ActivateDietPlanInput>) => {
-      requireScope(auth, "nutrition:write");
       const res = await fitailySend<unknown>(accessToken, "POST", `/diet-plans/${input.id}/activate`, {
         startDate: input.startDate,
       });
@@ -233,18 +231,17 @@ export function registerDietPlanTools(server: McpServer, auth: McpAuth, accessTo
     },
   );
 
-  server.registerTool(
+  registerTool(
     "extend_diet_plan",
     {
       title: "Extend a diet plan",
       description:
         "WRITE: extend a diet plan by N more days (reuses the plan's template and targets). An explicit request to extend it is consent — call it without asking again; otherwise show the plan and the new end date and wait for agreement.",
       inputSchema: ExtendDietPlanInput,
-      outputSchema: JsonObjectOutput,
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      scope: "nutrition:write",
+      access: "write",
     },
     async (input: z.infer<typeof ExtendDietPlanInput>) => {
-      requireScope(auth, "nutrition:write");
       const res = await fitailySend<unknown>(accessToken, "PATCH", `/diet-plans/${input.id}/extend`, {
         additionalDays: input.additionalDays,
       });

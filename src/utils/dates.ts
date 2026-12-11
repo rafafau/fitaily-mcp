@@ -8,6 +8,24 @@ export function daysAgo(days: number): string {
   return new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
 }
 
+/** yyyy-MM-dd plus N days (for half-open backend ranges). */
+export function addDays(day: string, n: number): string {
+  const d = new Date(day + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Backend range params from optional from/to; undefined bounds are omitted. */
+export function rangeParams(
+  from: string | undefined,
+  to: string | undefined,
+): Record<string, string | number | undefined> {
+  const params: Record<string, string | number | undefined> = {};
+  if (from) params.startDate = from;
+  if (to) params.endDate = to;
+  return params;
+}
+
 /** Defaults `from`/`to` to the last `days` days ending today. */
 export function resolvePeriod(
   from: string | undefined,

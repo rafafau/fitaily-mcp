@@ -1,6 +1,6 @@
 {
   "name": "fitaily-mcp",
-  "version": "0.6.0",
+  "version": "1.0.0",
   "description": "Remote MCP server exposing the Fitaily nutrition, training and progress API as tools",
   "license": "Apache-2.0",
   "type": "module",
@@ -46,7 +46,6 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@modelcontextprotocol/express": "2.0.2",
     "@modelcontextprotocol/node": "2.1.2",
     "@modelcontextprotocol/server": "2.4.0",
     "cors": "^2.8.6",

@@ -38,18 +38,16 @@ export function mediaResult(
   images: { base64: string; mimeType: string }[],
   extra?: { isError?: boolean },
 ): CallToolResult {
-  const text = JSON.stringify(data);
-  const parsed: unknown = JSON.parse(text);
+  const base = jsonResult(data, extra);
   return {
+    ...base,
     content: [
-      { type: "text", text },
+      ...base.content,
       ...images.map((img) => ({
         type: "image" as const,
         data: img.base64,
         mimeType: img.mimeType,
       })),
     ],
-    structuredContent: isPlainObject(parsed) ? parsed : { data: parsed },
-    ...(extra?.isError ? { isError: true } : {}),
   };
 }

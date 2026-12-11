@@ -21,8 +21,9 @@ description: Use when the user asks what to eat next, how to fit their remaining
 
 1. `get_today_nutrition` for the date to learn the remaining budget.
 2. For one meal: `suggest_meal` with `mealType` and `date` (ranked by history, recipes and
-   products). For a macro target: `find_recipes_for_remaining_macros` with optional
-   `maxCalories`, `minProtein`, `maxTotalTimeMin`, `tags`.
+   products). For a macro target: `search_public_recipes` with `maxCalories` set to the
+   remaining calories from step 1, plus optional `minProtein`, `maxTotalTimeMin`, `tags`,
+   `sort=protein_desc`.
 3. Present 2–3 options with kcal + macros per serving and why they fit. Do not log anything
    unless the user asks.
 4. If the user picks one, hand off to `daily-nutrition`: call `add_meal` directly if they
@@ -50,7 +51,7 @@ description: Use when the user asks what to eat next, how to fit their remaining
 | Tool                                | Use it for                       | Key arguments                                                                                                                                                                                                             |
 | ----------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `suggest_meal`                      | one meal that fits today         | `mealType`, `date?`, `limit?` (≤10)                                                                                                                                                                                       |
-| `find_recipes_for_remaining_macros` | recipes for the remaining budget | `date?`, `mealType?`, `maxCalories?`, `minProtein?`, `maxTotalTimeMin?`, `tags?`, `limit?`                                                                                                                                |
+| `search_public_recipes` | recipes for the remaining budget | `maxCalories?`, `minProtein?`, `maxTotalTimeMin?`, `tags?`, `sort?`, `limit?` |
 | `get_today_nutrition`               | remaining calories/macros        | `date?`                                                                                                                                                                                                                   |
 | `get_diet_plans`                    | list plans or public templates   | `tab` (`mine                                                                                                                                                                                                              | discover`), `search?`, `activeOnly?` |
 | `get_diet_plan`                     | full plan by id                  | `id`, `maxDays?` (≤60)                                                                                                                                                                                                    |
