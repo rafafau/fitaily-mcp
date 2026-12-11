@@ -209,7 +209,7 @@ export function registerNutritionTools(server: McpServer, auth: McpAuth, accessT
     {
       title: "Estimate a meal with AI",
       description:
-        "READ: AI nutrition estimate from a free-text meal description, for mixed dishes or when search_foods has no match. Returns per-item and total kcal/macros. This is an estimate, not catalog data — label it as such and never treat it as a product id. It consumes the user's AI analysis quota, so use it only after the catalog misses.",
+        "READ: AI nutrition estimate from a free-text meal description, for mixed dishes or when search_foods has no match. Returns per-item and total kcal/macros. This is an estimate, not catalog data — label it as such and never treat it as a product id. Requires Fitaily Premium (or an active trial); use it only after the catalog misses.",
       inputSchema: EstimateMealInput,
       outputSchema: JsonObjectOutput,
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
@@ -240,9 +240,15 @@ export function registerNutritionTools(server: McpServer, auth: McpAuth, accessT
           },
         });
       } catch (error) {
-        if (error instanceof FitailyApiError && (error.status === 403 || error.status === 429)) {
+        if (error instanceof FitailyApiError && error.status === 402) {
           throw new Error(
-            "AI meal analysis is unavailable for this account (email verification, plan or monthly limit). Estimate manually from standard nutrition values and label it as an estimate.",
+            "AI meal analysis requires Fitaily Premium (or an active trial). Estimate manually from standard nutrition values and label it as an estimate.",
+            { cause: error },
+          );
+        }
+        if (error instanceof FitailyApiError && error.status === 429) {
+          throw new Error(
+            "AI meal analysis rate limit reached. Estimate manually from standard nutrition values and label it as an estimate.",
             { cause: error },
           );
         }
