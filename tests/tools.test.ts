@@ -113,6 +113,8 @@ describe("tool and starter prompt metadata", () => {
         "update_my_product",
         "update_dashboard",
         "save_agent_memory",
+        "set_exercise_media",
+        "upload_exercise_media",
       ]),
     );
   });

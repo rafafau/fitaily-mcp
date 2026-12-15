@@ -139,10 +139,10 @@ export function registerExerciseTools(server: McpServer, auth: McpAuth, accessTo
     {
       title: "Attach a generated animation",
       description:
-        "WRITE: attach a generated GIF/WebP (by URL) to one of the user's own exercises. Generate the animation first, then call this with the resulting URL. Only works on exercises owned by the current user.",
+        "WRITE: attach a generated GIF/WebP (by URL) to one of the user's own exercises, REPLACING its current animation — the previous GIF and thumbnail are overwritten and cannot be restored afterwards. Generate the animation first, then call this with the resulting URL. Confirm with the user first when the exercise already has media. Only works on exercises owned by the current user.",
       inputSchema: SetExerciseMediaInput,
       scope: "training:write",
-      access: "write",
+      access: "destructive",
     },
     async (input: z.infer<typeof SetExerciseMediaInput>) => {
       const updated = await fitailySend<RawExercise>(accessToken, "POST", `/exercises/${input.exerciseId}/media`, {
@@ -157,10 +157,10 @@ export function registerExerciseTools(server: McpServer, auth: McpAuth, accessTo
     {
       title: "Upload exercise media",
       description:
-        "WRITE: upload a generated GIF/WebP file (base64 data URI) to one of the user's own exercises. The backend validates the format, stores it, generates a thumbnail, assigns the URLs and returns technical metadata — all in one call. Use set_exercise_media instead when you only have a public URL. Note: the base64 payload must fit the MCP body limit (~700 KB binary).",
+        "WRITE: upload a generated GIF/WebP file (base64 data URI) to one of the user's own exercises, REPLACING its current animation — the previous GIF and thumbnail are overwritten and cannot be restored afterwards; confirm with the user first when the exercise already has media. The backend validates the format, stores it, generates a thumbnail, assigns the URLs and returns technical metadata — all in one call. Use set_exercise_media instead when you only have a public URL. Note: the base64 payload must fit the MCP body limit (~700 KB binary).",
       inputSchema: UploadExerciseMediaInput,
       scope: "training:write",
-      access: "write",
+      access: "destructive",
     },
     async (input: z.infer<typeof UploadExerciseMediaInput>) => {
       const res = await fitailySend<RawExercise & { metadata?: unknown }>(
