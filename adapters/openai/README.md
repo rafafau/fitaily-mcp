@@ -16,7 +16,9 @@ pnpm build:agent-plugin:openai   # -> dist/fitaily-agent-plugin-openai.zip
 
 This ZIP is the portable package plus two OpenAI overlays:
 
-- `mcp.json` gets `extensions["com.openai"].auth` with `type: "oauth"` and
+- `mcp.json` gets `extensions["com.openai"].auth` with `type: "oauth"`,
+  explicit `authorizationUrl`/`tokenUrl`/`registrationUrl` (all required by
+  directory review; the last one because the client mode is DCR) and
   `client.mode: "dcr"` (see [`mcp.openai.json`](mcp.openai.json));
 - `plugin.json` gets `extensions.com.openai.interface` with the logo, website,
   support page, privacy policy and terms (see
@@ -60,7 +62,7 @@ Or add the equivalent entry to the client's MCP config:
 }
 ```
 
-The skills are not installed by this path; only the 83 MCP tools are available.
+The skills are not installed by this path; only the 84 MCP tools are available.
 
 ## OAuth
 

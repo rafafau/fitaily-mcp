@@ -272,6 +272,13 @@ function validateOpenAIAuth(auth, label) {
   for (const key of ["authorizationUrl", "tokenUrl", "registrationUrl", "authorizationServerBase", "resource"]) {
     if (auth[key] !== undefined && !isHttps(auth[key])) fail(`${label}.${key} must use HTTPS`);
   }
+  // OpenAI directory review requires both endpoints declared explicitly for OAuth.
+  if (auth.type === "oauth") {
+    for (const key of ["authorizationUrl", "tokenUrl"])
+      if (auth[key] === undefined) fail(`${label}.${key} is required for OAuth`);
+  }
+  if (auth.client?.mode === "dcr" && auth.registrationUrl === undefined)
+    fail(`${label}.registrationUrl is required for client.mode dcr`);
   for (const key of ["baseScopes", "defaultScopes", "oidcScopesSupported"]) {
     if (auth[key] !== undefined && !isStringArray(auth[key])) fail(`${label}.${key} must be an array of strings`);
   }

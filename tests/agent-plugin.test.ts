@@ -173,6 +173,9 @@ describe("OpenAI agent plugin variant", () => {
   it("declares OAuth with DCR for OpenAI without secrets", () => {
     const auth = fitailyServer(OUT_OPENAI).extensions["com.openai"].auth;
     expect(auth.type).toBe("oauth");
+    expect(auth.authorizationUrl).toBe("https://fitaily.com/api/oauth/authorize");
+    expect(auth.tokenUrl).toBe("https://fitaily.com/api/oauth/token");
+    expect(auth.registrationUrl).toBe("https://fitaily.com/api/oauth/register");
     expect(auth.client.mode).toBe("dcr");
     expect(auth.client.clientId).toBeUndefined();
     expect(JSON.stringify(auth)).not.toMatch(/clientSecret|client_secret|apiKey/i);

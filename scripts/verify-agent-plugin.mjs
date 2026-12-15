@@ -88,6 +88,21 @@ function verifyPackage() {
   if (openai) {
     const auth = server?.extensions?.["com.openai"]?.auth;
     check("OpenAI auth is OAuth", auth?.type === "oauth");
+    check(
+      "OpenAI auth declares authorizationUrl",
+      auth?.authorizationUrl === "https://fitaily.com/api/oauth/authorize",
+      auth?.authorizationUrl ?? "missing",
+    );
+    check(
+      "OpenAI auth declares tokenUrl",
+      auth?.tokenUrl === "https://fitaily.com/api/oauth/token",
+      auth?.tokenUrl ?? "missing",
+    );
+    check(
+      "OpenAI auth declares registrationUrl for DCR",
+      auth?.registrationUrl === "https://fitaily.com/api/oauth/register",
+      auth?.registrationUrl ?? "missing",
+    );
     check("OpenAI client uses DCR", auth?.client?.mode === "dcr");
     check("OpenAI auth has no secrets", !/clientSecret|client_secret|apiKey/i.test(JSON.stringify(auth ?? {})));
     check(
