@@ -176,6 +176,10 @@ describe("OpenAI agent plugin variant", () => {
     expect(auth.authorizationUrl).toBe("https://fitaily.com/api/oauth/authorize");
     expect(auth.tokenUrl).toBe("https://fitaily.com/api/oauth/token");
     expect(auth.registrationUrl).toBe("https://fitaily.com/api/oauth/register");
+    // The portal's staged-connect sends no `scope` unless defaults are declared.
+    expect(auth.defaultScopes).toHaveLength(11);
+    expect(auth.defaultScopes).toContain("nutrition:read");
+    expect(auth.defaultScopes).toContain("agent:write");
     expect(auth.client.mode).toBe("dcr");
     expect(auth.client.clientId).toBeUndefined();
     expect(JSON.stringify(auth)).not.toMatch(/clientSecret|client_secret|apiKey/i);

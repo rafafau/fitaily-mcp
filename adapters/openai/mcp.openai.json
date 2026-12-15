@@ -11,6 +11,19 @@
             "authorizationUrl": "https://fitaily.com/api/oauth/authorize",
             "tokenUrl": "https://fitaily.com/api/oauth/token",
             "registrationUrl": "https://fitaily.com/api/oauth/register",
+            "defaultScopes": [
+              "nutrition:read",
+              "training:read",
+              "progress:read",
+              "analytics:read",
+              "dashboards:read",
+              "agent:read",
+              "nutrition:write",
+              "training:write",
+              "progress:write",
+              "dashboards:write",
+              "agent:write"
+            ],
             "client": {
               "mode": "dcr"
             }
