@@ -9,6 +9,8 @@ Fitaily nutrition, training, progress, dashboard and agent-memory APIs as **84 t
 
 > **ChatGPT plugin:** [open Fitaily in the ChatGPT plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6b101581e5f081919c99038651e06144).
 > Install it, connect the Fitaily connector and sign in. No manual MCP setup needed.
+>
+> **Claude plugin:** [open Fitaily in the Claude plugin directory](https://claude.ai/plugins/id/2b551263-3df8-4475-85f4-f54a8b5a6018%40anthropic-plugin-directory?via=directory).
 
 ## Connect in 30 seconds
 
@@ -91,7 +93,8 @@ package that bundles the MCP connection and the Fitaily skills.
 | Client | How to install |
 | --- | --- |
 | ChatGPT | [Open Fitaily in the ChatGPT plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6b101581e5f081919c99038651e06144) |
-| Perplexity, Claude, Gemini CLI, other clients | [fitaily-agent-plugin.zip](https://github.com/rafafau/fitaily-mcp/releases/latest/download/fitaily-agent-plugin.zip) |
+| Claude | [Open Fitaily in the Claude plugin directory](https://claude.ai/plugins/id/2b551263-3df8-4475-85f4-f54a8b5a6018%40anthropic-plugin-directory?via=directory) |
+| Perplexity, Gemini CLI, other clients | [fitaily-agent-plugin.zip](https://github.com/rafafau/fitaily-mcp/releases/latest/download/fitaily-agent-plugin.zip) |
 
 The OpenAI ZIP (`fitaily-agent-plugin-openai.zip`) is the submission package used to publish the ChatGPT plugin; end users install from the plugin directory above. Or build both locally:
 
@@ -132,7 +135,7 @@ FITAILY_VERIFY_EMAIL=… FITAILY_VERIFY_PASSWORD=… \
 Use a dedicated test account, not a personal one. The test client must allow
 `FITAILY_VERIFY_REDIRECT_URI` (default `https://example.com/fitaily-verify/callback`).
 
-**ChatGPT**: install [Fitaily from the plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6b101581e5f081919c99038651e06144). **Perplexity / Claude / Gemini CLI**: import the portable `fitaily-agent-plugin.zip` as a plugin/connector. The package declares the remote `streamable-http` server at `https://mcp.fitaily.com/mcp` with no fixed headers.
+**ChatGPT**: install [Fitaily from the plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6b101581e5f081919c99038651e06144). **Claude**: install [Fitaily from the plugin directory](https://claude.ai/plugins/id/2b551263-3df8-4475-85f4-f54a8b5a6018%40anthropic-plugin-directory?via=directory). **Perplexity / Gemini CLI**: import the portable `fitaily-agent-plugin.zip` as a plugin/connector. The package declares the remote `streamable-http` server at `https://mcp.fitaily.com/mcp` with no fixed headers.
 
 **Installing the plugin does not log you in.** After import, connect the Fitaily connector
 and complete the OAuth consent screen once; the client discovers the authorization server

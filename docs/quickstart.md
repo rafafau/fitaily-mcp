@@ -16,6 +16,8 @@ client ID or secret.
 > **Install the published plugin:** [Open Fitaily in the ChatGPT plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6b101581e5f081919c99038651e06144),
 > install it, then connect the Fitaily connector and sign in. The manual custom-server
 > steps below are a fallback for workspaces where the plugin is not listed.
+>
+> **Claude:** [Open Fitaily in the Claude plugin directory](https://claude.ai/plugins/id/2b551263-3df8-4475-85f4-f54a8b5a6018%40anthropic-plugin-directory?via=directory) and install it there.
 
 ### iPhone / iPad (ChatGPT app)
 
