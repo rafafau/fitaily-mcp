@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import pkg from "../package.json";
-import plugin from "../.claude-plugin/plugin.json";
+import plugin from "../plugin/.claude-plugin/plugin.json";
 import { SERVER_VERSION } from "../src/config.js";
 
 describe("version", () => {

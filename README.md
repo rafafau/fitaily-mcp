@@ -132,7 +132,7 @@ FITAILY_VERIFY_EMAIL=… FITAILY_VERIFY_PASSWORD=… \
 Use a dedicated test account, not a personal one. The test client must allow
 `FITAILY_VERIFY_REDIRECT_URI` (default `https://example.com/fitaily-verify/callback`).
 
-**ChatGPT**: install [Fitaily from the plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6b101581e5f081919c99038651e06144). **Perplexity / Claude / Gemini CLI**: import the portable `fitaily-agent-plugin.zip` (or the GitHub repo) as a plugin/connector. The package declares the remote `streamable-http` server at `https://mcp.fitaily.com/mcp` with no fixed headers.
+**ChatGPT**: install [Fitaily from the plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6b101581e5f081919c99038651e06144). **Perplexity / Claude / Gemini CLI**: import the portable `fitaily-agent-plugin.zip` as a plugin/connector. The package declares the remote `streamable-http` server at `https://mcp.fitaily.com/mcp` with no fixed headers.
 
 **Installing the plugin does not log you in.** After import, connect the Fitaily connector
 and complete the OAuth consent screen once; the client discovers the authorization server
@@ -269,13 +269,16 @@ src/
   server.ts    express app, OAuth discovery, /mcp
 tests/         vitest + supertest
 docs/          tool reference and backend contract
-skills/        agent skills that teach clients how to use the tools
+plugin/        Claude plugin: manifest, MCP config and agent skills (submit this folder)
 templates/     skill template (not published as a skill)
 ```
 
 New skills start from `templates/skill/SKILL.md` copied to
-`skills/<lowercase-kebab-name>/SKILL.md`. The template lives outside `skills/`
+`plugin/skills/<lowercase-kebab-name>/SKILL.md`. The template lives outside `plugin/`
 so GitHub importers do not treat it as a skill.
+
+To use a single skill without the plugin, copy its folder from `plugin/skills/` to
+`~/.claude/skills/` (Claude Code) or `~/.config/opencode/skills/` (OpenCode).
 
 **Adding or renaming a tool**
 

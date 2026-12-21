@@ -92,7 +92,7 @@ describe("portable agent plugin package", () => {
   });
 
   it("keeps every repository skill importable by GitHub scanners", () => {
-    const dirs = readdirSync(join(ROOT, "skills"), { withFileTypes: true })
+    const dirs = readdirSync(join(ROOT, "plugin", "skills"), { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name);
     for (const name of dirs) expect(name).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
@@ -104,7 +104,7 @@ describe("portable agent plugin package", () => {
   });
 
   it("never publishes underscore-prefixed skill directories", () => {
-    const dir = join(ROOT, "skills", "_verify-template");
+    const dir = join(ROOT, "plugin", "skills", "_verify-template");
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, "SKILL.md"), "---\nname: _verify-template\n---\n");
     try {
@@ -146,7 +146,7 @@ describe("portable agent plugin package", () => {
   });
 
   it("fails the build when a secret file is present in skills", () => {
-    const secret = join(ROOT, "skills", "daily-nutrition", ".env");
+    const secret = join(ROOT, "plugin", "skills", "daily-nutrition", ".env");
     writeFileSync(secret, "SECRET=1");
     try {
       const { status } = runBuild();

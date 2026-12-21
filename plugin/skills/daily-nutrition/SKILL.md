@@ -98,7 +98,7 @@ description: Use when the user asks what they ate today, wants to log or fix a m
 - When details are missing, ask for all of them in one message with defaults; do not
   serialize the conversation into one question per turn.
 - One meal = one entry. Do not split a dish unless the user asks.
-- Use the user's timezone for “today”; pass dates as `YYYY-MM-DD`.
+- Use the user's timezone for “today”; write dates as `YYYY-MM-DD`.
 - Deleting is destructive: quote the entry (`foodName`, kcal, meal type) before asking.
 - No medical or dietetic advice; you report and log, the user decides.
 

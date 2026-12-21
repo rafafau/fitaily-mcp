@@ -83,8 +83,8 @@ remote connectors are managed there rather than through `claude_desktop_config.j
 
 ## Perplexity
 
-Import the portable Agent Plugins package (`fitaily-agent-plugin.zip`, a release asset) or
-the GitHub repository as a plugin. After import, connect the Fitaily connector and complete
+Import the portable Agent Plugins package (`fitaily-agent-plugin.zip`, a release asset) as a
+plugin. After import, connect the Fitaily connector and complete
 the OAuth consent screen once — importing the plugin does **not** log you in.
 
 ---

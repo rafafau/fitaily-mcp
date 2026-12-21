@@ -3,7 +3,7 @@ name: skill-template
 description: Use when … Replace this with the trigger condition, the user goal and the Fitaily MCP scopes the skill needs. Keep it under 1024 characters.
 ---
 
-<!-- Copy this directory to skills/<lowercase-kebab-name>/ and replace every placeholder. -->
+<!-- Copy this directory to plugin/skills/<lowercase-kebab-name>/ and replace every placeholder. -->
 
 # <Skill title>
 
@@ -56,4 +56,4 @@ description: Use when … Replace this with the trigger condition, the user goal
 
 ## Reference
 
-Full arguments: [docs/tools.md](https://github.com/rafafau/fitaily-mcp/blob/main/docs/tools.md)
+Full arguments: [docs/tools.md](https://github.com/rafafau/fitaily-mcp/blob/master/docs/tools.md)

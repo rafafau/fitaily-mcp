@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * Validates skills/<name>/SKILL.md:
+ * Validates plugin/skills/<name>/SKILL.md:
  *  - frontmatter with name + description,
  *  - name matches the directory and the Agent Skills naming rules,
  *  - description says when to use it and stays under 1024 characters,
  *  - every backticked snake_case tool name exists in src/tools,
  *  - no obvious secrets,
- *  - absolute main-branch links point at real files.
+ *  - absolute master-branch links point at real files.
  *
  * Run with `pnpm validate:skills`; CI runs it too.
  */
@@ -15,9 +15,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const SKILLS_DIR = join(ROOT, "skills");
+const SKILLS_DIR = join(ROOT, "plugin", "skills");
 const TOOLS_DIR = join(ROOT, "src", "tools");
-const REPO_URL = "https://github.com/rafafau/fitaily-mcp/blob/main/";
+const REPO_URL = "https://github.com/rafafau/fitaily-mcp/blob/master/";
 
 function fail(file, message) {
   errors.push(`${file}: ${message}`);

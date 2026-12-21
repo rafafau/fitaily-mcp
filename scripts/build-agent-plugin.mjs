@@ -6,7 +6,7 @@
  *   pnpm build:agent-plugin:openai   -> dist/fitaily-agent-plugin-openai.zip
  *
  * Sources in the repo:
- *   .claude-plugin/plugin.json, .claude-plugin/icon.png, mcp.json, skills/
+ *   plugin/ (the Claude plugin: .claude-plugin/plugin.json, .claude-plugin/icon.png, skills/), mcp.json
  *
  * The portable ZIP contains only distribution files:
  *   plugin.json, mcp.json, skills/<name>/SKILL.md, assets/logo.png (the icon)
@@ -43,8 +43,9 @@ const OPENAI_PLUGIN_EXTENSION = join(ROOT, "adapters", "openai", "plugin.extensi
 // The manifest and icon live where Claude plugin loaders expect them. The ZIP keeps the
 // portable layout (plugin.json at the root, icon at assets/logo.png) that the OpenAI
 // extension and other Agent Plugins clients point at.
-const PLUGIN_MANIFEST = join(ROOT, ".claude-plugin", "plugin.json");
-const ICON_SRC = join(ROOT, ".claude-plugin", "icon.png");
+const PLUGIN_DIR = join(ROOT, "plugin");
+const PLUGIN_MANIFEST = join(PLUGIN_DIR, ".claude-plugin", "plugin.json");
+const ICON_SRC = join(PLUGIN_DIR, ".claude-plugin", "icon.png");
 const ICON_ZIP_PATH = "assets/logo.png";
 
 const LIMITS = { skills: 32, files: 1000, bytes: 20 * 1024 * 1024 };
@@ -159,9 +160,10 @@ function validateOpenAIPluginExtension(m) {
     }
     if (value !== `./${ICON_ZIP_PATH}`)
       fail(
-        `extensions["com.openai"].interface.${key} must be ./${ICON_ZIP_PATH} (packaged from .claude-plugin/icon.png)`,
+        `extensions["com.openai"].interface.${key} must be ./${ICON_ZIP_PATH} (packaged from plugin/.claude-plugin/icon.png)`,
       );
-    else if (!existsSync(ICON_SRC)) fail(`extensions["com.openai"].interface.${key} needs .claude-plugin/icon.png`);
+    else if (!existsSync(ICON_SRC))
+      fail(`extensions["com.openai"].interface.${key} needs plugin/.claude-plugin/icon.png`);
   }
   if (ui.logo === undefined) fail('OpenAI variant requires extensions["com.openai"].interface.logo');
   for (const key of ["websiteURL", "supportURL", "privacyPolicyURL", "termsOfServiceURL"]) {
@@ -367,7 +369,7 @@ const DEV_DIRS = new Set(["src", "tests", "scripts", "docs", "node_modules", "di
 const isSecretOrDev = (rel) => SECRET_PATTERNS.some((re) => re.test(rel)) || DEV_DIRS.has(rel.split("/")[0]);
 
 function collectSkills() {
-  const skillsDir = join(ROOT, "skills");
+  const skillsDir = join(PLUGIN_DIR, "skills");
   const dirs = readdirSync(skillsDir).filter(
     (entry) => !entry.startsWith("_") && statSync(join(skillsDir, entry)).isDirectory(),
   );
@@ -378,13 +380,13 @@ function collectSkills() {
 
 function scanForSecrets(skillDirs) {
   for (const dir of skillDirs) {
-    const src = join(ROOT, "skills", dir);
+    const src = join(PLUGIN_DIR, "skills", dir);
     for (const entry of readdirSync(src)) {
       const rel = `skills/${dir}/${entry}`;
       if (isSecretOrDev(rel)) fail(`skills contain forbidden path: ${rel}`);
     }
   }
-  if (!existsSync(ICON_SRC)) fail(".claude-plugin/icon.png is missing");
+  if (!existsSync(ICON_SRC)) fail("plugin/.claude-plugin/icon.png is missing");
 }
 
 function stagePackage(skillDirs, plugin, mcp) {
@@ -393,7 +395,7 @@ function stagePackage(skillDirs, plugin, mcp) {
   writeFileSync(join(STAGING, "plugin.json"), `${JSON.stringify(plugin, null, 2)}\n`);
   writeFileSync(join(STAGING, "mcp.json"), `${JSON.stringify(mcp, null, 2)}\n`);
   for (const dir of skillDirs) {
-    const src = join(ROOT, "skills", dir);
+    const src = join(PLUGIN_DIR, "skills", dir);
     const dst = join(STAGING, "skills", dir);
     mkdirSync(dst, { recursive: true });
     for (const entry of readdirSync(src)) {
@@ -439,8 +441,11 @@ function zip(srcDir, outFile) {
 // --- main ------------------------------------------------------------------
 
 function loadPluginManifest() {
-  const base = readJson(PLUGIN_MANIFEST, ".claude-plugin/plugin.json");
-  if (!base) return null;
+  const source = readJson(PLUGIN_MANIFEST, "plugin/.claude-plugin/plugin.json");
+  if (!source) return null;
+  // Claude directory field; the Agent Plugins schema rejects unknown fields.
+  const base = { ...source };
+  delete base.privacyPolicyUrl;
   let manifest = base;
   if (VARIANT === "openai") {
     const extension = readJson(OPENAI_PLUGIN_EXTENSION, relative(ROOT, OPENAI_PLUGIN_EXTENSION));

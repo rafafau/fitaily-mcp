@@ -40,5 +40,5 @@ Perplexity-specific auth keys.
 - **No icon or website**: Perplexity takes both from the connector metadata
   (`initialize.websiteUrl` / `icons`). They appear only after the connector is
   imported.
-- **GitHub import shows no connector**: commit and push `.claude-plugin/plugin.json`
-  and `mcp.json` first. `dist/` is gitignored.
+- **GitHub import finds no plugin**: the repository root is the server, not the
+  plugin. Upload the ZIP instead.

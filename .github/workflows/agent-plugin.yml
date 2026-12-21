@@ -17,10 +17,9 @@ on:
     branches: [master]
     paths:
       - "package.json"
-      - ".claude-plugin/**"
+      - "plugin/**"
       - "mcp.json"
       - "adapters/**"
-      - "skills/**"
       - "scripts/build-agent-plugin.mjs"
       - "scripts/verify-agent-plugin.mjs"
       - ".github/workflows/agent-plugin.yml"
