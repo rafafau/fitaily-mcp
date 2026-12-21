@@ -8,6 +8,7 @@
     "url": "https://fitaily.com"
   },
   "homepage": "https://fitaily.com",
+  "icon": "./.claude-plugin/icon.png",
   "privacyPolicyUrl": "https://fitaily.com/privacy-policy",
   "repository": "https://github.com/rafafau/fitaily-mcp",
   "license": "Apache-2.0",

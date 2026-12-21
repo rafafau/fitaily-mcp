@@ -443,9 +443,9 @@ function zip(srcDir, outFile) {
 function loadPluginManifest() {
   const source = readJson(PLUGIN_MANIFEST, "plugin/.claude-plugin/plugin.json");
   if (!source) return null;
-  // Claude directory field; the Agent Plugins schema rejects unknown fields.
+  // Claude directory fields; the Agent Plugins schema rejects unknown fields.
   const base = { ...source };
-  delete base.privacyPolicyUrl;
+  for (const key of ["icon", "privacyPolicyUrl"]) delete base[key];
   let manifest = base;
   if (VARIANT === "openai") {
     const extension = readJson(OPENAI_PLUGIN_EXTENSION, relative(ROOT, OPENAI_PLUGIN_EXTENSION));
