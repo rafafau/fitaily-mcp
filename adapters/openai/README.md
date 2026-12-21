@@ -74,12 +74,12 @@ never in `plugin.json` or `mcp.json`.
 ## Presentation metadata
 
 OpenAI-specific presentation belongs under `extensions.com.openai` in the
-**root `plugin.json`**, not in `mcp.json`. The OpenAI variant merges
+**`.claude-plugin/plugin.json`**, not in `mcp.json`. The OpenAI variant merges
 [`plugin.extension.json`](plugin.extension.json), which supplies:
 
 | Field | Value |
 | --- | --- |
-| `logo` / `composerIcon` | `./assets/logo.png` |
+| `logo` / `composerIcon` | `./assets/logo.png` (packaged from `.claude-plugin/icon.png`) |
 | `websiteURL` | `https://fitaily.com/mcp` |
 | `supportURL` | `https://fitaily.com/contact` |
 | `privacyPolicyURL` | `https://fitaily.com/privacy-policy/en` |

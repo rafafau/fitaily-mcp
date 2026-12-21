@@ -5,8 +5,11 @@
  *   pnpm build:agent-plugin          -> dist/fitaily-agent-plugin.zip
  *   pnpm build:agent-plugin:openai   -> dist/fitaily-agent-plugin-openai.zip
  *
+ * Sources in the repo:
+ *   .claude-plugin/plugin.json, .claude-plugin/icon.png, mcp.json, skills/
+ *
  * The portable ZIP contains only distribution files:
- *   plugin.json, mcp.json, skills/<name>/SKILL.md, assets/
+ *   plugin.json, mcp.json, skills/<name>/SKILL.md, assets/logo.png (the icon)
  * It never contains server source, tests, .env, tokens, adapters or dev files.
  *
  * The OpenAI variant is the same package with two intentional overlays:
@@ -36,6 +39,13 @@ const STAGING = join(DIST, `.agent-plugin-stage-${VARIANT}`);
 
 const OPENAI_MCP = join(ROOT, "adapters", "openai", "mcp.openai.json");
 const OPENAI_PLUGIN_EXTENSION = join(ROOT, "adapters", "openai", "plugin.extension.json");
+
+// The manifest and icon live where Claude plugin loaders expect them. The ZIP keeps the
+// portable layout (plugin.json at the root, icon at assets/logo.png) that the OpenAI
+// extension and other Agent Plugins clients point at.
+const PLUGIN_MANIFEST = join(ROOT, ".claude-plugin", "plugin.json");
+const ICON_SRC = join(ROOT, ".claude-plugin", "icon.png");
+const ICON_ZIP_PATH = "assets/logo.png";
 
 const LIMITS = { skills: 32, files: 1000, bytes: 20 * 1024 * 1024 };
 const PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
@@ -147,8 +157,11 @@ function validateOpenAIPluginExtension(m) {
       fail(`extensions["com.openai"].interface.${key} must be a ./assets/ path`);
       continue;
     }
-    if (!existsSync(join(ROOT, value.slice(2))))
-      fail(`extensions["com.openai"].interface.${key} does not exist: ${value}`);
+    if (value !== `./${ICON_ZIP_PATH}`)
+      fail(
+        `extensions["com.openai"].interface.${key} must be ./${ICON_ZIP_PATH} (packaged from .claude-plugin/icon.png)`,
+      );
+    else if (!existsSync(ICON_SRC)) fail(`extensions["com.openai"].interface.${key} needs .claude-plugin/icon.png`);
   }
   if (ui.logo === undefined) fail('OpenAI variant requires extensions["com.openai"].interface.logo');
   for (const key of ["websiteURL", "supportURL", "privacyPolicyURL", "termsOfServiceURL"]) {
@@ -371,10 +384,7 @@ function scanForSecrets(skillDirs) {
       if (isSecretOrDev(rel)) fail(`skills contain forbidden path: ${rel}`);
     }
   }
-  for (const entry of existsSync(join(ROOT, "assets")) ? readdirSync(join(ROOT, "assets")) : []) {
-    const rel = `assets/${entry}`;
-    if (isSecretOrDev(rel)) fail(`assets contain forbidden path: ${rel}`);
-  }
+  if (!existsSync(ICON_SRC)) fail(".claude-plugin/icon.png is missing");
 }
 
 function stagePackage(skillDirs, plugin, mcp) {
@@ -391,15 +401,8 @@ function stagePackage(skillDirs, plugin, mcp) {
       writeFileSync(join(dst, entry), readFileSync(join(src, entry)));
     }
   }
-  const assets = join(ROOT, "assets");
-  if (existsSync(assets)) {
-    for (const entry of readdirSync(assets)) {
-      if (entry.startsWith(".")) continue;
-      const dst = join(STAGING, "assets", entry);
-      mkdirSync(dirname(dst), { recursive: true });
-      writeFileSync(dst, readFileSync(join(assets, entry)));
-    }
-  }
+  mkdirSync(join(STAGING, "assets"), { recursive: true });
+  writeFileSync(join(STAGING, ICON_ZIP_PATH), readFileSync(ICON_SRC));
 }
 
 function walk(dir, base = dir) {
@@ -436,7 +439,7 @@ function zip(srcDir, outFile) {
 // --- main ------------------------------------------------------------------
 
 function loadPluginManifest() {
-  const base = readJson(join(ROOT, "plugin.json"), "plugin.json");
+  const base = readJson(PLUGIN_MANIFEST, ".claude-plugin/plugin.json");
   if (!base) return null;
   let manifest = base;
   if (VARIANT === "openai") {

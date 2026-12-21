@@ -66,39 +66,9 @@ Read-only by default; explicit “add/log this” requests are saved directly, e
 
 ## Self-hosting and local development
 
-```bash
-git clone https://github.com/rafafau/fitaily-mcp.git
-cd fitaily-mcp
-corepack enable
-pnpm install
-cp .env.example .env      # set JWT_SECRET, FITAILY_API_URL and MCP_RESOURCE_URL
-pnpm dev
-```
-
-```bash
-curl -s http://localhost:3091/health
-# {"success":true,"service":"fitaily","version":"0.5.0","timestamp":"…"}
-```
-
-To exercise `/mcp` locally you need a token minted for this resource. Load the same
-`.env` in your shell and create a short-lived development token:
-
-```bash
-set -a; . ./.env; set +a
-TOKEN=$(node -e "console.log(require('jsonwebtoken').sign(
-  { userId: 'dev', scope: 'nutrition:read training:read progress:read', aud: process.env.MCP_RESOURCE_URL },
-  process.env.JWT_SECRET,
-  { expiresIn: '15m', algorithm: 'HS256' }
-))")
-
-curl -s http://localhost:3091/mcp \
-  -H "Authorization: Bearer $TOKEN" \
-  -H 'Content-Type: application/json' \
-  -H 'Accept: application/json, text/event-stream' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{
-        "protocolVersion":"2025-06-18","capabilities":{},
-        "clientInfo":{"name":"curl","version":"0"}}}'
-```
+Run the server locally with Node.js 24+ and pnpm. Setup, the health check and a short-lived
+development token for exercising `/mcp` are in [docs/local-development.md](docs/local-development.md).
+Container deployment is covered under [Self-hosting](#self-hosting) below.
 
 ## Connect a client
 
