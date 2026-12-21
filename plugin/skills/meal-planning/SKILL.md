@@ -35,7 +35,7 @@ description: Use when the user asks what to eat next, how to fit their remaining
 2. Propose: template (`balanced|highprotein|lowcarb|keto|vegan|vegetarian`), calorie and
    macro targets, `durationDays` (1–30), `mealCount` (2–6), taste/cooking preferences.
 3. **Warn that generating replaces the active plan**, then wait for confirmation.
-4. Call `generate_diet_plan` (pass `plannedStartDate`; optional `seed` makes the result
+4. Call `generate_diet_plan` (set `plannedStartDate`; optional `seed` makes the result
    reproducible).
 5. Read it back with `get_diet_plan` and `maxDays: 3`; summarize day 1 and the daily totals,
    then offer the rest.
