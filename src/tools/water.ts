@@ -47,6 +47,7 @@ export function registerWaterTools(server: McpServer, auth: McpAuth, accessToken
       const created = await fitailySend<CreatedEntity>(accessToken, "POST", "/water/log", {
         amount: input.amountMl,
         timestamp: input.date,
+        date: input.localDate,
       });
       return jsonResult({ id: created.id ?? null, amount_ml: input.amountMl });
     },

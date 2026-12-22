@@ -129,6 +129,12 @@ export const WaterHistoryInput = z.object({
 export const LogWaterInput = z.object({
   amountMl: z.number().int().min(10).max(3000),
   date: z.iso.datetime().optional(),
+  localDate: z.iso
+    .date()
+    .describe(
+      "The user's own calendar day (YYYY-MM-DD, their timezone) for this drink. Send it whenever you know it, so a drink around midnight is filed under the right day.",
+    )
+    .optional(),
 });
 
 export const DeleteWaterInput = z.object({

@@ -422,6 +422,13 @@ describe("water", () => {
     await handlers.get("log_water")!({ amountMl: 250 });
     expect(calls[0].body.amount).toBe(250);
   });
+
+  it("log_water sends the user's day as the backend's date", async () => {
+    wire();
+    stubFetch({ "/water/log": { id: "w1" } });
+    await handlers.get("log_water")!({ amountMl: 250, localDate: "2026-12-22" });
+    expect(calls[0].body.date).toBe("2026-12-22");
+  });
 });
 
 describe("training", () => {
