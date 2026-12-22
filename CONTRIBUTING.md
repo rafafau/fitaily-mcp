@@ -16,7 +16,7 @@ pnpm typecheck
 pnpm validate:skills
 ```
 
-Before opening a PR, all of these must pass. CI runs the same commands on Node 24.
+Before opening a PR, all of these must pass. CI runs the same commands on Node 26.
 
 ## Adding a tool
 

@@ -61,14 +61,14 @@ Read-only by default; explicit “add/log this” requests are saved directly, e
 
 | Requirement     | Notes                                                         |
 | --------------- | ------------------------------------------------------------- |
-| Node.js 24+     | matches the package engine and Docker image                   |
+| Node.js 26+     | matches the package engine and Docker image                   |
 | pnpm 10+        | `corepack enable` is enough                                   |
 | Fitaily backend | must expose `/api/oauth/*` and accept the shared `JWT_SECRET` |
 | OAuth client    | any MCP client that supports remote HTTP + OAuth discovery    |
 
 ## Self-hosting and local development
 
-Run the server locally with Node.js 24+ and pnpm. Setup, the health check and a short-lived
+Run the server locally with Node.js 26+ and pnpm. Setup, the health check and a short-lived
 development token for exercising `/mcp` are in [docs/local-development.md](docs/local-development.md).
 Container deployment is covered under [Self-hosting](#self-hosting) below.
 

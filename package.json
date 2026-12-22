@@ -26,7 +26,7 @@
     "url": "https://github.com/rafafau/fitaily-mcp/issues"
   },
   "engines": {
-    "node": ">=24"
+    "node": ">=26"
   },
   "packageManager": "pnpm@12.28.0",
   "scripts": {
