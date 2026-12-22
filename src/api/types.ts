@@ -271,11 +271,19 @@ export interface FoodProduct {
   approvalStatus?: string | null;
 }
 
-export interface WaterEntry {
-  id?: string;
-  amount?: number | null;
-  date?: string | null;
-  createdAt?: string | null;
+interface WaterEntry {
+  id: string;
+  amount: number;
+  date: string;
+  timestamp: string;
+}
+
+/** One day of `GET /water/history`. */
+export interface WaterDay {
+  date: string;
+  total: number;
+  goal: number;
+  entries: WaterEntry[];
 }
 
 export interface FridgeItem {

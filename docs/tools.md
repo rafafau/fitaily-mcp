@@ -67,7 +67,7 @@ covers private dashboard access.
 
 | Tool | What it does | Scope | Kind |
 |---|---|---|---|
-| `get_water_history` | Water intake entries over a date range. | `nutrition:read` | read |
+| `get_water_history` | Daily water totals and the entries behind them (up to 30 days). | `nutrition:read` | read |
 | `log_water` | WRITE: log water intake in milliliters. Confirm with the user first. | `nutrition:write` | write |
 | `delete_water_entry` | WRITE: delete a water entry by id. Confirm with the user first. | `nutrition:write` | destructive |
 

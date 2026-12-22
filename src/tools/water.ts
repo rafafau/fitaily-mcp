@@ -2,10 +2,10 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { createRegisterTool } from "./define-tool.js";
 import { fitailyGet, fitailySend } from "../api/fitaily-client.js";
 import { z } from "zod";
-import { listOf, type CreatedEntity, type WaterEntry } from "../api/types.js";
+import { listOf, type CreatedEntity, type WaterDay } from "../api/types.js";
 import type { McpAuth } from "../auth/verify.js";
 import { WaterHistoryInput, LogWaterInput, DeleteWaterInput } from "../schemas/common.js";
-import { rangeParams } from "../utils/dates.js";
+import { addDays, today } from "../utils/dates.js";
 import { jsonResult } from "../utils/result.js";
 
 export function registerWaterTools(server: McpServer, auth: McpAuth, accessToken: string): void {
@@ -14,21 +14,27 @@ export function registerWaterTools(server: McpServer, auth: McpAuth, accessToken
     "get_water_history",
     {
       title: "Water history",
-      description: "Water intake entries over a date range.",
+      description:
+        "Daily water totals and the entries behind them (newest first), for the 7 days or, with an earlier `from`, up to 30 days ending at `to`. Pass `to` as the user's own today.",
       inputSchema: WaterHistoryInput,
       scope: "nutrition:read",
       access: "read",
     },
     async (input: z.infer<typeof WaterHistoryInput>) => {
-      const params = { limit: input.limit ?? 30, ...rangeParams(input.from, input.to) };
-      const res = await fitailyGet<unknown>(accessToken, "/water/history", params);
-      const list = listOf<WaterEntry>(res, "entries", "items", "history");
+      // The backend answers in whole days: the last 7 or 30, ending at `date`.
+      const weekStart = addDays(input.to ?? today(), -6);
+      const res = await fitailyGet<unknown>(accessToken, "/water/history", {
+        period: input.from && input.from < weekStart ? "month" : "week",
+        date: input.to,
+      });
+      const days = listOf<WaterDay>(res).filter((d) => !input.from || d.date >= input.from);
+      const entries = days
+        .flatMap((d) => d.entries)
+        .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
+        .slice(0, input.limit ?? 30);
       return jsonResult({
-        entries: list.slice(0, input.limit ?? 30).map((e) => ({
-          id: e.id,
-          amount_ml: e.amount,
-          date: e.date || e.createdAt || null,
-        })),
+        days: days.map((d) => ({ date: d.date, total_ml: d.total, goal_ml: d.goal })),
+        entries: entries.map((e) => ({ id: e.id, amount_ml: e.amount, date: e.date, time: e.timestamp })),
       });
     },
   );

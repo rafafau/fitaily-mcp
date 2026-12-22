@@ -429,6 +429,47 @@ describe("water", () => {
     await handlers.get("log_water")!({ amountMl: 250, localDate: "2026-12-22" });
     expect(calls[0].body.date).toBe("2026-12-22");
   });
+
+  const drink = (id: string, amount: number, date: string, hour: string) => ({
+    id,
+    amount,
+    date,
+    timestamp: `${date}T${hour}:00:00.000Z`,
+  });
+  // The shape of GET /water/history: one summary per day, oldest first.
+  const history = {
+    success: true,
+    data: [
+      { date: "2026-12-20", total: 100, goal: 2000, entries: [drink("a", 100, "2026-12-20", "09")] },
+      {
+        date: "2026-12-21",
+        total: 500,
+        goal: 2000,
+        entries: [drink("b", 200, "2026-12-21", "08"), drink("c", 300, "2026-12-21", "19")],
+      },
+    ],
+  };
+
+  it("get_water_history reports daily totals and entries, newest first", async () => {
+    wire();
+    stubFetch({ "/water/history": history });
+    const out = await handlers.get("get_water_history")!({ from: "2026-12-21", to: "2026-12-21", limit: 1 });
+    expect(out.structuredContent).toEqual({
+      days: [{ date: "2026-12-21", total_ml: 500, goal_ml: 2000 }],
+      entries: [{ id: "c", amount_ml: 300, date: "2026-12-21", time: "2026-12-21T19:00:00.000Z" }],
+    });
+    expect(calls[0].url).toContain("period=week");
+    expect(calls[0].url).toContain("date=2026-12-21");
+  });
+
+  it("get_water_history asks for a month only when a week cannot reach `from`", async () => {
+    wire();
+    stubFetch({ "/water/history": history });
+    await handlers.get("get_water_history")!({ from: "2026-12-15", to: "2026-12-21" });
+    await handlers.get("get_water_history")!({ from: "2026-12-14", to: "2026-12-21" });
+    expect(calls[0].url).toContain("period=week");
+    expect(calls[1].url).toContain("period=month");
+  });
 });
 
 describe("training", () => {

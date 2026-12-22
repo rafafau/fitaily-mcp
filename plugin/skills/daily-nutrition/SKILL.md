@@ -82,7 +82,7 @@ description: Use when the user asks what they ate today, wants to log or fix a m
 | `add_meal`               | log a meal                          | `mealType`, `foodName`, `calories`, `protein`, `carbs`, `fat`, `servingSize?`, `date?` (ISO), `clientRequestId?` |
 | `update_meal`            | fix an entry                        | `id` + any changed field                                                                                         |
 | `delete_meal`            | remove an entry                     | `id`                                                                                                             |
-| `get_water_history`      | water log                           | `from?`, `to?`, `limit?`                                                                                         |
+| `get_water_history`      | daily water totals and entries      | `from?`, `to?` (user's today; at most 30 days), `limit?` (entries)                                               |
 | `get_my_products`        | products created by the user        | `limit?`, `offset?`                                                                                              |
 | `create_my_product`      | save a personal product             | name, baseUnit, calories/protein/carbs/fat per 100, optional brand/barcode/serving, `shareWithCommunity?` (only on explicit share request) |
 | `update_my_product`      | edit a personal product             | `id` + changed fields; existing values are preserved, `shareWithCommunity?` toggles community sharing                        |
