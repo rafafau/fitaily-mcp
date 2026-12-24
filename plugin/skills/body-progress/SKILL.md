@@ -30,8 +30,10 @@ description: Use when the user asks about weight or body measurements, goal prog
 
 ## Workflow — log a measurement
 
-1. Collect at least one of `weight` (kg), `bodyFat` (%), `muscleMass` (kg), optional `date`
-   (ISO) and `notes`.
+1. Collect at least one of `weight` (kg), `bodyFat` (%), `muscleMassKg`, optional `date`
+   (ISO) and `notes`. From a body composition report (photo or PDF) send every printed value
+   in one call, with the report's test date and time and the user's UTC offset, never today's
+   date. Older tests in the report's history chart are not this measurement.
 2. An explicit “add/save” request is consent; otherwise show the value with unit and wait
    for confirmation.
 3. `add_measurement`.
@@ -63,7 +65,7 @@ description: Use when the user asks about weight or body measurements, goal prog
 | `get_measurement_stats`   | min/max/avg/first/latest          | `from?`, `to?`                                          |
 | `get_metric_trend`        | daily series for one metric       | `category`, `metric?`, `from?`, `to?`                   |
 | `get_forecast`            | TimesFM projection                | `metric`, `predictionDays?`                             |
-| `add_measurement`         | log body data                     | `weight?`, `bodyFat?`, `muscleMass?`, `date?`, `notes?` |
+| `add_measurement`         | log body data                     | `weight?`, `bodyFat?`, `muscleMassKg?`, `date?`, report fields, `notes?` |
 | `get_goals`               | goals with current values         | —                                                       |
 | `get_goal_progress`       | completion and on-track state     | —                                                       |
 | `add_goal`                | create a goal                     | `type`, `name`, `targetValue`, `unit?`, `targetDate?`   |

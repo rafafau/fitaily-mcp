@@ -167,11 +167,61 @@ export const MeasurementHistoryInput = z.object({
   limit: z.number().int().min(1).max(100).optional(),
 });
 
+// Ranges are left to the API, which validates them in the unit it was sent.
+const Amount = z.number().min(0).optional();
+const Signed = z.number().optional();
+const Whole = z.number().int().min(0).optional();
+
+const SegmentInput = z.object({ kg: Amount, percent: Amount }).strict().optional();
+const SegmentsInput = z
+  .object({
+    leftArm: SegmentInput,
+    rightArm: SegmentInput,
+    trunk: SegmentInput,
+    leftLeg: SegmentInput,
+    rightLeg: SegmentInput,
+  })
+  .strict()
+  .optional();
+
 export const AddMeasurementInput = z.object({
+  date: z
+    .union([z.iso.datetime({ offset: true }), z.iso.date()])
+    .optional()
+    .describe(
+      "When it was measured. From a report use the printed test date and time with the user's UTC offset, e.g. 2026-03-02T07:40:00+01:00. Date only if no time is known. Defaults to now.",
+    ),
+  unit: z.enum(["kg", "lbs"]).optional().describe("Unit of every mass below, percentages not affected. Default kg."),
   weight: z.number().min(0).max(500).optional(),
-  bodyFat: z.number().min(0).max(100).optional(),
-  muscleMass: z.number().min(0).max(300).optional(),
-  date: z.iso.datetime().optional(),
+  bodyFat: z.number().min(0).max(100).optional().describe("Percent body fat (PBF)."),
+  bodyFatKg: Amount.describe("Body fat mass."),
+  muscleMassKg: Amount.describe("Skeletal muscle mass (SMM), a mass, not a percentage."),
+  fatFreeMassKg: Amount.describe("Fat-free mass."),
+  waterKg: Amount.describe("Total body water (litres count as kg)."),
+  proteinKg: Amount,
+  mineralsKg: Amount,
+  bmi: Amount,
+  visceralFatLevel: Amount,
+  whr: Amount.describe("Waist-hip ratio."),
+  smi: Amount.describe("Skeletal muscle index, kg/m2."),
+  bmrKcal: Whole.describe("Basal metabolic rate."),
+  recommendedCalories: Whole,
+  inBodyScore: Whole,
+  phaseAngle: Amount.describe("Whole body phase angle, degrees."),
+  obesityDegree: Amount.describe("Obesity degree, percent."),
+  targetWeightKg: Amount.describe("Target weight."),
+  fatControlKg: Signed.describe("Fat control, signed: -5 means lose 5."),
+  muscleControlKg: Signed.describe("Muscle control, signed."),
+  segmentalAnalysis: z
+    .object({
+      muscle: SegmentsInput.describe("Segmental lean analysis."),
+      fat: SegmentsInput.describe("Segmental fat analysis."),
+    })
+    .strict()
+    .optional()
+    .describe("Per limb and trunk. Left and right are the person's own sides."),
+  source: z.string().max(64).optional().describe('Where it came from, e.g. "inbody".'),
+  deviceModel: z.string().max(120).optional().describe('e.g. "InBody 270S".'),
   notes: z.string().max(500).optional(),
 });
 

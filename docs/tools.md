@@ -136,7 +136,7 @@ covers private dashboard access.
 | `get_progress_summary` | Weight trend and latest measurement. Defaults to the last 30 days. | `progress:read` | read |
 | `get_measurement_history` | Body measurements (weight, body fat, muscle, circumferences) over a range. | `progress:read` | read |
 | `get_goals` | User goals with current vs target values. | `progress:read` | read |
-| `add_measurement` | WRITE: log a body measurement (weight and/or composition). Confirm with the user first. | `progress:write` | write |
+| `add_measurement` | WRITE: log a body measurement (weight and/or composition), including a whole body composition report in one call. Confirm with the user first. | `progress:write` | write |
 | `add_goal` | WRITE: create a goal (weight, workouts, custom). Confirm with the user first. | `progress:write` | write |
 | `update_goal` | WRITE: update a goal (values, completion). Confirm with the user first. | `progress:write` | write |
 

@@ -499,6 +499,24 @@ describe("progress", () => {
     expect(calls[0].body.weight).toBe(82.5);
   });
 
+  it("add_measurement POSTs a whole report and keeps a bare date on its day", async () => {
+    wire();
+    stubFetch({ "/measurements": { id: "m2" } });
+    await handlers.get("add_measurement")!({
+      date: "2026-03-02",
+      weight: 70,
+      muscleMassKg: 30,
+      phaseAngle: 5.5,
+      segmentalAnalysis: { fat: { trunk: { kg: 8, percent: 150 } } },
+    });
+    expect(calls[0].body).toMatchObject({
+      date: "2026-03-02T12:00:00Z",
+      muscleMassKg: 30,
+      phaseAngle: 5.5,
+      segmentalAnalysis: { fat: { trunk: { kg: 8, percent: 150 } } },
+    });
+  });
+
   it("get_goals trims to id/type/values", async () => {
     wire();
     stubFetch({

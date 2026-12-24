@@ -83,7 +83,7 @@ export function registerProgressTools(server: McpServer, auth: McpAuth, accessTo
           weight_kg: m.weight ?? null,
           weight_lbs: imperial ? convertWeight(m.weight ?? null, true) : null,
           body_fat_pct: m.bodyFat ?? null,
-          muscle_kg: m.muscleMassKg ?? m.muscleMass ?? null,
+          muscle_kg: m.muscleMassKg ?? null,
         })),
       });
     },
@@ -121,13 +121,18 @@ export function registerProgressTools(server: McpServer, auth: McpAuth, accessTo
     {
       title: "Log a measurement",
       description:
-        "WRITE: log a body measurement (weight and/or composition). An explicit request to log it is consent — call it without asking again; otherwise show the value with unit and wait for agreement.",
+        "WRITE: log a body measurement (weight and/or composition). For a body composition report (InBody, Tanita, DEXA) send every value printed on it in ONE call, with the report's own test date, and skip what is not printed. An explicit request to log it is consent — call it without asking again; otherwise show the value with unit and wait for agreement.",
       inputSchema: AddMeasurementInput,
       scope: "progress:write",
       access: "write",
     },
     async (input: z.infer<typeof AddMeasurementInput>) => {
-      const created = await fitailySend<CreatedEntity>(accessToken, "POST", "/measurements", input);
+      // A bare date becomes noon UTC, so it stays that day in any time zone.
+      const date = input.date?.length === 10 ? `${input.date}T12:00:00Z` : input.date;
+      const created = await fitailySend<CreatedEntity>(accessToken, "POST", "/measurements", {
+        ...input,
+        date,
+      });
       return jsonResult({ id: created.id ?? null, date: created.date ?? null });
     },
   );
