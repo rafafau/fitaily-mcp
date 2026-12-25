@@ -41,6 +41,7 @@ import { registerProductTools } from "./tools/products.js";
 import { registerAnalyticsTools } from "./tools/analytics.js";
 import { registerDashboardTools } from "./tools/dashboards.js";
 import { registerAgentMemoryTools } from "./tools/agent-memory.js";
+import { registerMealSetTools } from "./tools/mealSets.js";
 import { registerPrompts } from "./prompts/starters.js";
 
 type AuthedRequest = Request & { mcpAuth?: McpAuth; accessToken?: string };
@@ -160,6 +161,7 @@ app.post("/mcp", mcpLimiter, authenticate, mcpUserLimiter, express.json({ limit:
       { capabilities: { tools: {}, prompts: {} }, instructions: SERVER_INSTRUCTIONS },
     );
     registerNutritionTools(server, auth, accessToken);
+    registerMealSetTools(server, auth, accessToken);
     registerFoodTools(server, auth, accessToken);
     registerWaterTools(server, auth, accessToken);
     registerTrainingTools(server, auth, accessToken);

@@ -48,6 +48,16 @@ description: Use when the user asks what they ate today, wants to log or fix a m
 7. Report the created entry, flag any estimated values, and show the updated remaining
    budget.
 
+## Workflow — meal sets and routines
+
+- Something eaten often (“add my scrambled eggs, today with 4 eggs”): `get_meal_sets`, then
+  `log_meal_set` with `changes` for this time only. No matching set: log as usual.
+- “Save this as a set”: take the products from the diary or `search_foods`, then
+  `create_meal_set`. Changing a saved set for good is `update_meal_set` (confirm first).
+- “Every weekday I have a ham sandwich for breakfast”: `create_meal_routine` with a set
+  (`setId`) or one product (`item`) and `weekdays` (1 Monday to 7 Sunday). Pause, change or
+  stop it with `update_meal_routine` / `delete_meal_routine` (confirm first).
+
 ## Workflow — water and goals
 
 - Water: `log_water` with `amountMl` (10–3000), optional ISO `date`. Undo with
@@ -82,6 +92,13 @@ description: Use when the user asks what they ate today, wants to log or fix a m
 | `add_meal`               | log a meal                          | `mealType`, `foodName`, `calories`, `protein`, `carbs`, `fat`, `servingSize?`, `date?` (ISO), `clientRequestId?` |
 | `update_meal`            | fix an entry                        | `id` + any changed field                                                                                         |
 | `delete_meal`            | remove an entry                     | `id`                                                                                                             |
+| `get_meal_sets`          | saved sets and weekday routines     | —                                                                                                                |
+| `log_meal_set`           | log a set, adjusted for this time   | `setId`, `mealType`, `date?` (YYYY-MM-DD), `changes?` [{`itemId`, `amount?`, `skip?`}], `clientRequestId?`     |
+| `create_meal_set`        | save products eaten together        | `name`, `items` [{name, amount, unit, calories, protein, carbs, fat per 100 g/ml or serving, gramsPerUnit?}]     |
+| `update_meal_set`        | change a saved set                  | `id`, `name?`, `items?` (replaces the list)                                                                      |
+| `create_meal_routine`    | repeat on weekdays                  | `setId` or `item`, `mealType`, `weekdays`, `addToday?`                                                           |
+| `update_meal_routine`    | change or pause a routine           | `id`, `mealType?`, `weekdays?`, `paused?`, `item?`                                                               |
+| `delete_meal_routine`    | stop a routine                      | `id`                                                                                                             |
 | `get_water_history`      | daily water totals and entries      | `from?`, `to?` (user's today; at most 30 days), `limit?` (entries)                                               |
 | `get_my_products`        | products created by the user        | `limit?`, `offset?`                                                                                              |
 | `create_my_product`      | save a personal product             | name, baseUnit, calories/protein/carbs/fat per 100, optional brand/barcode/serving, `shareWithCommunity?` (only on explicit share request) |

@@ -18,6 +18,7 @@ import { registerProductTools } from "../src/tools/products.js";
 import { registerAnalyticsTools } from "../src/tools/analytics.js";
 import { registerDashboardTools } from "../src/tools/dashboards.js";
 import { registerAgentMemoryTools } from "../src/tools/agent-memory.js";
+import { registerMealSetTools } from "../src/tools/mealSets.js";
 import { STARTER_PROMPTS } from "../src/prompts/starters.js";
 
 const SECRET = "test-secret";
@@ -76,12 +77,13 @@ function wire(
   registerAnalyticsTools(srv, auth, "tok");
   registerDashboardTools(srv, auth, "tok");
   registerAgentMemoryTools(srv, auth, "tok");
+  registerMealSetTools(srv, auth, "tok");
 }
 
 describe("tool and starter prompt metadata", () => {
   it("gives all tools a title and explicit behavior annotations", () => {
     wire();
-    expect(definitions.size).toBe(84);
+    expect(definitions.size).toBe(91);
     for (const [name, definition] of definitions) {
       expect(definition.title?.trim(), name).toBeTruthy();
       expect(definition.annotations, name).toBeDefined();
@@ -115,6 +117,9 @@ describe("tool and starter prompt metadata", () => {
         "save_agent_memory",
         "set_exercise_media",
         "upload_exercise_media",
+        "update_meal_set",
+        "update_meal_routine",
+        "delete_meal_routine",
       ]),
     );
   });

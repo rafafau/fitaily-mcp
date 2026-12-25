@@ -248,6 +248,81 @@ export const UpdateNutritionGoalsInput = z.object({
   fatGoal: z.number().min(0).max(1000).optional(),
 });
 
+// ---------------------------------------------------------------------------
+// Meal sets (named products with default amounts) and weekday routines.
+// Limits mirror the backend.
+// ---------------------------------------------------------------------------
+
+const PerUnit = z.number().min(0).max(10000);
+
+const MealSetItemInput = z.object({
+  id: z.string().min(1).max(64).optional(),
+  name: z.string().min(1).max(200),
+  amount: z.number().positive().max(100000),
+  unit: z.enum(["g", "ml", "piece", "serving"]),
+  gramsPerUnit: z.number().positive().max(10000).nullish().describe("Grams in one piece; required for unit piece"),
+  calories: PerUnit.describe("Per 100 g/ml (also for pieces), or per serving"),
+  protein: PerUnit,
+  carbs: PerUnit,
+  fat: PerUnit,
+  productBarcode: z.string().max(64).nullish(),
+  recipeId: z.string().max(64).nullish(),
+  countsAsWater: z.boolean().optional(),
+});
+
+const SetName = z.string().min(1).max(100);
+const SetItems = z.array(MealSetItemInput).min(1).max(50);
+const Weekdays = z.array(z.number().int().min(1).max(7)).min(1).max(7).describe("ISO days: 1 Monday to 7 Sunday");
+
+export const LogMealSetInput = z.object({
+  setId: z.string().min(1),
+  mealType: MealType,
+  date: IsoDateOptional,
+  changes: z
+    .array(
+      z.object({
+        itemId: z.string().min(1),
+        amount: z.number().positive().max(100000).optional().describe("In the item's unit"),
+        skip: z.boolean().optional(),
+      }),
+    )
+    .max(50)
+    .optional()
+    .describe("Only for this time; the saved set stays as it is"),
+  clientRequestId: z.string().min(1).max(64).optional(),
+});
+
+export const CreateMealSetInput = z.object({
+  name: SetName,
+  items: SetItems,
+});
+
+export const UpdateMealSetInput = z.object({
+  id: z.string().min(1),
+  name: SetName.optional(),
+  items: SetItems.optional().describe("Replaces the whole list; resend the items you keep, with their id"),
+});
+
+export const CreateMealRoutineInput = z.object({
+  setId: z.string().min(1).optional(),
+  item: MealSetItemInput.optional().describe("A single product, instead of setId"),
+  mealType: MealType,
+  weekdays: Weekdays,
+  addToday: z.boolean().optional().describe("Also add it to today when today is one of the days (default true)"),
+});
+
+export const UpdateMealRoutineInput = z.object({
+  id: z.string().min(1),
+  mealType: MealType.optional(),
+  weekdays: Weekdays.optional(),
+  paused: z.boolean().optional(),
+  item: MealSetItemInput.optional().describe("Only for a single product routine"),
+});
+
+export const MealRoutineIdInput = z.object({
+  id: z.string().min(1),
+});
+
 export const RecipeSuggestionInput = z.object({
   date: IsoDateOptional,
   mealType: MealType.optional(),

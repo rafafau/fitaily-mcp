@@ -28,7 +28,7 @@ interface DaySummary {
   water?: { total?: number; goal?: number };
 }
 
-interface MealEntry {
+export interface MealEntry {
   id: string;
   mealType: string;
   foodName: string;
@@ -59,7 +59,7 @@ interface AnalyzeFoodResponse {
   };
 }
 
-function trimMeal(m: MealEntry): object {
+export function trimMeal(m: MealEntry): object {
   return {
     id: m.id,
     meal: m.mealType,
