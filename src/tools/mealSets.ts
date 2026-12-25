@@ -3,7 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import type { z } from "zod";
 import { createRegisterTool } from "./define-tool.js";
 import { trimMeal, type MealEntry } from "./nutrition.js";
-import { fitailyGet, fitailySend } from "../api/fitaily-client.js";
+import { fitailyGet, fitailySend, FitailyApiError } from "../api/fitaily-client.js";
 import { listOf } from "../api/types.js";
 import type { McpAuth } from "../auth/verify.js";
 import {
@@ -12,6 +12,7 @@ import {
   EmptyInput,
   LogMealSetInput,
   MealRoutineIdInput,
+  MealSetIdInput,
   UpdateMealRoutineInput,
   UpdateMealSetInput,
 } from "../schemas/common.js";
@@ -48,6 +49,18 @@ function trimRoutine(r: MealRoutine): object {
     weekdays: r.weekdays,
     paused: r.paused ?? false,
   };
+}
+
+/** The API skips changes for ids it does not know, which would log the default amounts instead. */
+async function requireKnownItems(accessToken: string, setId: string, changes: { itemId: string }[]): Promise<void> {
+  const sets = listOf<MealSet>(await fitailyGet<unknown>(accessToken, "/meal-sets", {}), "sets", "items");
+  const set = sets.find((s) => s.id === setId);
+  if (!set) return; // the log call answers 404 itself
+  const ids = new Set((set.items as { id?: string }[]).map((item) => item.id));
+  const unknown = changes.find((change) => !ids.has(change.itemId));
+  if (unknown) {
+    throw new FitailyApiError(400, `No product "${unknown.itemId}" in this set. Take item ids from get_meal_sets.`);
+  }
 }
 
 /** Meal sets and weekday routines (/api/meal-sets, /api/meal-routines). */
@@ -87,6 +100,7 @@ export function registerMealSetTools(server: McpServer, auth: McpAuth, accessTok
       access: "write",
     },
     async (input: z.infer<typeof LogMealSetInput>) => {
+      if (input.changes?.length) await requireKnownItems(accessToken, input.setId, input.changes);
       const res = await fitailySend<LoggedEntries>(accessToken, "POST", `/meal-sets/${input.setId}/log`, {
         mealType: input.mealType,
         date: atNoon(input.date),
@@ -127,6 +141,22 @@ export function registerMealSetTools(server: McpServer, auth: McpAuth, accessTok
       const { id, ...patch } = input;
       const set = await fitailySend<MealSet>(accessToken, "PUT", `/meal-sets/${id}`, patch);
       return jsonResult({ set: { id: set.id, name: set.name, items: set.items } });
+    },
+  );
+
+  registerTool(
+    "delete_meal_set",
+    {
+      title: "Delete a meal set",
+      description:
+        "WRITE: delete a saved set for good, together with the routines that use it. Diary entries already added stay. Confirm with the user first.",
+      inputSchema: MealSetIdInput,
+      scope: "nutrition:write",
+      access: "destructive",
+    },
+    async (input: z.infer<typeof MealSetIdInput>) => {
+      await fitailySend(accessToken, "DELETE", `/meal-sets/${input.id}`);
+      return jsonResult({ deleted: input.id });
     },
   );
 

@@ -320,6 +320,10 @@ export const UpdateMealRoutineInput = z.object({
   item: MealSetItemInput.optional().describe("Only for a single product routine"),
 });
 
+export const MealSetIdInput = z.object({
+  id: z.string().min(1),
+});
+
 export const MealRoutineIdInput = z.object({
   id: z.string().min(1),
 });

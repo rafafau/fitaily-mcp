@@ -1,6 +1,6 @@
 # Tool reference
 
-All 91 tools exposed by Fitaily MCP, grouped the same way as the source in
+All 92 tools exposed by Fitaily MCP, grouped the same way as the source in
 `src/tools/`. The table is the single source of truth for tool names: the
 `docs/tools.md` test fails when a tool is added or renamed without updating
 this file.
@@ -60,6 +60,7 @@ covers private dashboard access.
 | `log_meal_set` | WRITE: add a saved set to the diary, one entry per product. `changes` adjusts or skips products for this time only; the saved set stays as it is. An explicit request to log it is consent. `clientRequestId` makes a retry safe. | `nutrition:write` | write |
 | `create_meal_set` | WRITE: save products the user often eats together as a set. | `nutrition:write` | write |
 | `update_meal_set` | WRITE: permanently change a saved set's name or products (`items` replaces the whole list). Confirm with the user first. | `nutrition:write` | write |
+| `delete_meal_set` | WRITE: delete a saved set for good, with the routines that use it; diary entries stay. Confirm with the user first. | `nutrition:write` | destructive |
 | `create_meal_routine` | WRITE: add a set or one product to a meal automatically on chosen weekdays (ISO 1-7); by default also today when it is one of them. | `nutrition:write` | write |
 | `update_meal_routine` | WRITE: change a routine's meal, weekdays or product, or pause and resume it. Confirm with the user first. | `nutrition:write` | write |
 | `delete_meal_routine` | WRITE: stop a routine for good; entries already added stay. Confirm with the user first. | `nutrition:write` | destructive |

@@ -53,7 +53,8 @@ description: Use when the user asks what they ate today, wants to log or fix a m
 - Something eaten often (“add my scrambled eggs, today with 4 eggs”): `get_meal_sets`, then
   `log_meal_set` with `changes` for this time only. No matching set: log as usual.
 - “Save this as a set”: take the products from the diary or `search_foods`, then
-  `create_meal_set`. Changing a saved set for good is `update_meal_set` (confirm first).
+  `create_meal_set`. Changing a saved set for good is `update_meal_set`, removing it
+  `delete_meal_set` (confirm both first).
 - “Every weekday I have a ham sandwich for breakfast”: `create_meal_routine` with a set
   (`setId`) or one product (`item`) and `weekdays` (1 Monday to 7 Sunday). Pause, change or
   stop it with `update_meal_routine` / `delete_meal_routine` (confirm first).
@@ -96,6 +97,7 @@ description: Use when the user asks what they ate today, wants to log or fix a m
 | `log_meal_set`           | log a set, adjusted for this time   | `setId`, `mealType`, `date?` (YYYY-MM-DD), `changes?` [{`itemId`, `amount?`, `skip?`}], `clientRequestId?`     |
 | `create_meal_set`        | save products eaten together        | `name`, `items` [{name, amount, unit, calories, protein, carbs, fat per 100 g/ml or serving, gramsPerUnit?}]     |
 | `update_meal_set`        | change a saved set                  | `id`, `name?`, `items?` (replaces the list)                                                                      |
+| `delete_meal_set`        | delete a saved set and its routines | `id`                                                                                                             |
 | `create_meal_routine`    | repeat on weekdays                  | `setId` or `item`, `mealType`, `weekdays`, `addToday?`                                                           |
 | `update_meal_routine`    | change or pause a routine           | `id`, `mealType?`, `weekdays?`, `paused?`, `item?`                                                               |
 | `delete_meal_routine`    | stop a routine                      | `id`                                                                                                             |

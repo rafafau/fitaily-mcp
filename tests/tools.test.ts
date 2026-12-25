@@ -83,7 +83,7 @@ function wire(
 describe("tool and starter prompt metadata", () => {
   it("gives all tools a title and explicit behavior annotations", () => {
     wire();
-    expect(definitions.size).toBe(91);
+    expect(definitions.size).toBe(92);
     for (const [name, definition] of definitions) {
       expect(definition.title?.trim(), name).toBeTruthy();
       expect(definition.annotations, name).toBeDefined();
@@ -120,6 +120,7 @@ describe("tool and starter prompt metadata", () => {
         "update_meal_set",
         "update_meal_routine",
         "delete_meal_routine",
+        "delete_meal_set",
       ]),
     );
   });
@@ -1134,6 +1135,22 @@ describe("period stats", () => {
     expect(text).toContain('"delta":-0.4');
     expect(text).toContain('"endValue":74.8');
     expect(calls.find((c) => c.url.includes("/stats/metric-trend"))!.url).toContain("category=measurement");
+  });
+
+  it("meal sets refuse unknown item ids and can be deleted", async () => {
+    wire();
+    stubFetch({
+      "/meal-sets/s1/log": { entries: [] },
+      "/meal-sets": { sets: [{ id: "s1", name: "Eggs", items: [{ id: "i1" }] }] },
+    });
+    await expect(
+      handlers.get("log_meal_set")!({ setId: "s1", mealType: "lunch", changes: [{ itemId: "nope", amount: 2 }] }),
+    ).rejects.toThrow('No product "nope"');
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+    await handlers.get("log_meal_set")!({ setId: "s1", mealType: "lunch", changes: [{ itemId: "i1", amount: 2 }] });
+    expect(calls.filter((c) => c.method === "POST")).toHaveLength(1);
+    await handlers.get("delete_meal_set")!({ id: "s1" });
+    expect(calls.at(-1)).toMatchObject({ method: "DELETE" });
   });
 
   it("logging accepts a plain date or a time with an offset", async () => {
