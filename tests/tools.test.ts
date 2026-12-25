@@ -819,6 +819,19 @@ describe("recipe catalog", () => {
     expect(calls[1].method).toBe("DELETE");
   });
 
+  it("favorite and rating refusals say why, and favoriting twice is fine", async () => {
+    wire();
+    stubFetch({
+      "/recipes/private/favorite": { __status: 403 },
+      "/recipes/private/rate": { __status: 403 },
+      "/recipes/again/favorite": { __status: 409 },
+    });
+    await expect(handlers.get("favorite_recipe")!({ recipeId: "private" })).rejects.toThrow("Only public recipes");
+    await expect(handlers.get("rate_recipe")!({ recipeId: "private", rating: 5 })).rejects.toThrow("other people");
+    const out = await handlers.get("favorite_recipe")!({ recipeId: "again" });
+    expect(out.content[0].text).toContain('"favorite":true');
+  });
+
   it("rate_recipe posts the star value", async () => {
     wire();
     stubFetch({ "/recipes/r1/rate": { rating: 4 } });

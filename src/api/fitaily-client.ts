@@ -36,8 +36,12 @@ async function requestJson<T>(
   } catch {
     throw new FitailyApiError(502, "Fitaily API is unreachable");
   }
-  if (res.status === 401 || res.status === 403) {
-    throw new FitailyApiError(res.status, "Fitaily authorization failed");
+  if (res.status === 401) {
+    throw new FitailyApiError(401, "Fitaily authorization failed");
+  }
+  if (res.status === 403) {
+    // Usually a rule (private recipe, someone else's item), not a broken login.
+    throw new FitailyApiError(403, "Fitaily does not allow this action (403)");
   }
   if (!res.ok) {
     // Never leak backend bodies to the model; status is enough to branch on.

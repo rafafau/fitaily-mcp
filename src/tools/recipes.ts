@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { createRegisterTool } from "./define-tool.js";
 import { z } from "zod";
-import { fitailyGet, fitailyGetRaw, fitailySend } from "../api/fitaily-client.js";
+import { fitailyGet, fitailyGetRaw, fitailySend, FitailyApiError } from "../api/fitaily-client.js";
 import { listOf, type DiscoverySection, type RecipeTagRef } from "../api/types.js";
 import type { McpAuth } from "../auth/verify.js";
 import {
@@ -272,7 +272,7 @@ export function registerRecipeTools(server: McpServer, auth: McpAuth, accessToke
     {
       title: "Update recipe favorite",
       description:
-        "WRITE: add or remove a recipe from favorites. Set favorite=false to remove (defaults to true). An explicit request to favorite/unfavorite is consent — call it without asking again; otherwise confirm the change first.",
+        "WRITE: add or remove a public recipe from favorites. Set favorite=false to remove (defaults to true). Private recipes cannot be favorited. An explicit request to favorite/unfavorite is consent — call it without asking again; otherwise confirm the change first.",
       inputSchema: RecipeFavoriteInput,
       scope: "nutrition:write",
       access: "write",
@@ -280,10 +280,13 @@ export function registerRecipeTools(server: McpServer, auth: McpAuth, accessToke
     },
     async (input: z.infer<typeof RecipeFavoriteInput>) => {
       const favorite = input.favorite ?? true;
-      if (favorite) {
-        await fitailySend(accessToken, "POST", `/recipes/${input.recipeId}/favorite`);
-      } else {
-        await fitailySend(accessToken, "DELETE", `/recipes/${input.recipeId}/favorite`);
+      try {
+        await fitailySend(accessToken, favorite ? "POST" : "DELETE", `/recipes/${input.recipeId}/favorite`);
+      } catch (error) {
+        if (!(error instanceof FitailyApiError)) throw error;
+        if (error.status === 403) throw new FitailyApiError(403, "Only public recipes can be added to favorites");
+        // 409: already a favorite, which is what was asked for.
+        if (!(favorite && error.status === 409)) throw error;
       }
       return jsonResult({ recipe_id: input.recipeId, favorite });
     },
@@ -304,6 +307,11 @@ export function registerRecipeTools(server: McpServer, auth: McpAuth, accessToke
     async (input: z.infer<typeof RateRecipeInput>) => {
       const res = await fitailySend<{ rating?: number }>(accessToken, "POST", `/recipes/${input.recipeId}/rate`, {
         rating: input.rating,
+      }).catch((error) => {
+        if (error instanceof FitailyApiError && error.status === 403) {
+          throw new FitailyApiError(403, "Only public recipes made by other people can be rated");
+        }
+        throw error;
       });
       return jsonResult({ recipe_id: input.recipeId, rating: res?.rating ?? input.rating });
     },
