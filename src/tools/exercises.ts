@@ -73,7 +73,7 @@ export function registerExerciseTools(server: McpServer, auth: McpAuth, accessTo
     {
       title: "Search exercises",
       description:
-        "Search the Fitaily exercise catalog (name, category, equipment). Returns exerciseId values and preview media (gif/thumbnail) used when building a workout plan. Call this before create_workout_plan.",
+        "Search the Fitaily exercise catalog and the user's own exercises (name, category, equipment). Returns exerciseId values and preview media (gif/thumbnail) used when building a workout plan. Call this before create_workout_plan.",
       inputSchema: SearchExercisesInput,
       scope: "training:read",
       access: "read",
@@ -81,7 +81,7 @@ export function registerExerciseTools(server: McpServer, auth: McpAuth, accessTo
     async (input: z.infer<typeof SearchExercisesInput>) => {
       const res = await fitailyGet<
         RawExercise[] | { exercises?: RawExercise[]; items?: RawExercise[]; data?: RawExercise[] }
-      >(accessToken, "/exercises/global", {
+      >(accessToken, "/exercises", {
         search: input.search,
         category: input.category,
         equipment: input.equipment,

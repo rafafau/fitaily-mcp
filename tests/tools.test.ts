@@ -633,7 +633,7 @@ describe("exercise catalog", () => {
   it("search_exercises trims to id/name/muscle and adds absolute media", async () => {
     wire();
     stubFetch({
-      "/exercises/global": {
+      "/exercises": {
         exercises: [
           {
             id: "e1",
@@ -648,6 +648,8 @@ describe("exercise catalog", () => {
       },
     });
     const out = await handlers.get("search_exercises")!({ search: "bench" });
+    // Not the public-only list: the user's own exercises must be findable too.
+    expect(calls[0].url).not.toContain("/global");
     const text = out.content[0].text;
     expect(text).toContain("Bench Press");
     expect(text).toContain("Pectoralis");
