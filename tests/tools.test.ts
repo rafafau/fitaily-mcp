@@ -525,19 +525,22 @@ describe("progress", () => {
   it("get_goals trims to id/type/values", async () => {
     wire();
     stubFetch({
+      // The shape GET /goals really returns: a paginated list under data.entries.
       "/goals": {
-        goals: [
-          {
-            id: "g1",
-            type: "weight",
-            name: "Waga",
-            currentValue: 82,
-            targetValue: 78,
-            unit: "kg",
-            isActive: true,
-            isCompleted: false,
-          },
-        ],
+        data: {
+          entries: [
+            {
+              id: "g1",
+              type: "weight",
+              name: "Waga",
+              currentValue: 82,
+              targetValue: 78,
+              unit: "kg",
+              isActive: true,
+              isCompleted: false,
+            },
+          ],
+        },
       },
     });
     const out = await handlers.get("get_goals")!({});
@@ -1017,8 +1020,12 @@ describe("period stats", () => {
     wire();
     stubFetch({
       "/goals/progress": { data: [{ goalId: "g1", remaining: 3, percentComplete: 62.5, isOnTrack: true }] },
-      "/goals?": { data: [{ id: "g1", type: "weight", name: "Waga", currentValue: 82, targetValue: 79, unit: "kg" }] },
-      "/goals": { data: [{ id: "g1", type: "weight", name: "Waga", currentValue: 82, targetValue: 79, unit: "kg" }] },
+      "/goals?": {
+        data: { entries: [{ id: "g1", type: "weight", name: "Waga", currentValue: 82, targetValue: 79, unit: "kg" }] },
+      },
+      "/goals": {
+        data: { entries: [{ id: "g1", type: "weight", name: "Waga", currentValue: 82, targetValue: 79, unit: "kg" }] },
+      },
     });
     const out = await handlers.get("get_goal_progress")!({});
     expect(out.content[0].text).toContain("Waga");

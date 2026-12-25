@@ -154,7 +154,7 @@ export function registerStatsTools(server: McpServer, auth: McpAuth, accessToken
         fitailyGet<Goal[] | { goals?: Goal[] }>(accessToken, "/goals"),
       ]);
       const progressList = listOf<GoalProgress>(progressRes, "goals");
-      const goalList = listOf<Goal>(goalsRes, "goals", "items");
+      const goalList = listOf<Goal>(goalsRes, "goals", "items", "entries");
       const byId = new Map(goalList.map((g) => [String(g.id), g]));
       const units = await unitsPromise;
       const imperial = isImperial(units);

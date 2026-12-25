@@ -100,7 +100,7 @@ export function registerProgressTools(server: McpServer, auth: McpAuth, accessTo
     },
     async () => {
       const res = await fitailyGet<unknown>(accessToken, "/goals", {});
-      const list = listOf<Goal>(res, "goals", "items");
+      const list = listOf<Goal>(res, "goals", "items", "entries");
       return jsonResult({
         goals: list.map((g) => ({
           id: g.id,
