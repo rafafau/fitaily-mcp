@@ -62,7 +62,7 @@ Or add the equivalent entry to the client's MCP config:
 }
 ```
 
-The skills are not installed by this path; only the 84 MCP tools are available.
+The skills are not installed by this path; only the 92 MCP tools are available.
 
 ## OAuth
 
