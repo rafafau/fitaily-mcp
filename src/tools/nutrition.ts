@@ -2,7 +2,13 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { createRegisterTool } from "./define-tool.js";
 import { randomUUID } from "crypto";
 import { fitailyGet, fitailySend, FitailyApiError } from "../api/fitaily-client.js";
-import { listOf, type MealSuggestion, type MealSuggestions, type NutritionGoals } from "../api/types.js";
+import {
+  listOf,
+  type MealSuggestion,
+  type MealSuggestions,
+  type NutritionGoals,
+  type KitchenResult,
+} from "../api/types.js";
 import type { CreatedEntity } from "../api/types.js";
 import type { McpAuth } from "../auth/verify.js";
 import { z } from "zod";
@@ -269,7 +275,7 @@ export function registerNutritionTools(server: McpServer, auth: McpAuth, accessT
     {
       title: "Log a meal",
       description:
-        "WRITE: log a meal. An explicit request to add/log/save the meal is consent — call it without asking for permission again. If the user merely mentions what they ate, propose the entry and wait for agreement. Ask for all missing details (portion, meal type, macros) in one message, never one at a time. Macros are required — look them up with search_foods; if the catalog has no match, retry with the simpler ingredient name, then call estimate_meal (AI, uses the user's quota) or use a clearly labeled standard-nutrition estimate. Never invent a food id. clientRequestId: generate once per user request (uuid) and reuse it if you retry, so a retry never duplicates the meal.",
+        "WRITE: log a meal. An explicit request to add/log/save the meal is consent — call it without asking for permission again. If the user merely mentions what they ate, propose the entry and wait for agreement. Ask for all missing details (portion, meal type, macros) in one message, never one at a time. Macros are required — look them up with search_foods; if the catalog has no match, retry with the simpler ingredient name, then call estimate_meal (AI, uses the user's quota) or use a clearly labeled standard-nutrition estimate. Never invent a food id. The meal also takes its ingredients from the home kitchen: if the result has kitchen.used, say what left the kitchen and offer to undo (undo_kitchen_use); if it has kitchen.ask, ask which of the candidates it was and call match_kitchen_product. clientRequestId: generate once per user request (uuid) and reuse it if you retry, so a retry never duplicates the meal.",
       inputSchema: AddMealInput,
       scope: "nutrition:write",
       access: "write",
@@ -285,8 +291,12 @@ export function registerNutritionTools(server: McpServer, auth: McpAuth, accessT
         servingSize: input.servingSize,
         date: atNoon(input.date),
         clientRequestId: input.clientRequestId || randomUUID(),
+        useKitchen: input.useKitchen ?? true,
       });
-      return jsonResult({ meal: trimMeal(created as MealEntry) });
+      return jsonResult({
+        meal: trimMeal(created as MealEntry),
+        kitchen: (created as { kitchen?: KitchenResult }).kitchen,
+      });
     },
   );
 

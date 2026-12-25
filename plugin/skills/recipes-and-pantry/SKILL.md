@@ -43,6 +43,12 @@ description: Use when the user wants recipe ideas from the Fitaily catalog, to s
   meat, pantry) and optional expiry/macros; `delete_fridge_item` by `id`.
 - `get_shopping_list` → `add_shopping_item` (name required, quantity/category optional) →
   `update_shopping_item` to tick off (`isCompleted: true`) or rename.
+- The kitchen keeps itself: logging food takes it from there and ticking a shopping item puts it
+  in, so never do either by hand. After logging, say what left (`kitchen.used`) and offer
+  `undo_kitchen_use`; for `kitchen.ask` ask which item it was, then `match_kitchen_product`.
+- Quantities are estimates. “We're out of milk” → `update_fridge_item` (`level: out`), thrown away
+  → `waste_fridge_item`, cooked for several days → `mark_recipe_cooked`.
+- Weekly shop: `get_week_shopping_list`, show it, then `add_shopping_item` for the agreed items.
 
 ## Tool cheat sheet
 
@@ -64,6 +70,15 @@ description: Use when the user wants recipe ideas from the Fitaily catalog, to s
 | `get_shopping_list`     | list with completion state | —                                                                                                                                              |
 | `add_shopping_item`     | add one item               | `name`, `quantity?`, `category?`                                                                                                               |
 | `update_shopping_item`  | tick off / edit            | `id`, `isCompleted?`, `name?`, `quantity?`                                                                                                     |
+| `update_fridge_item`    | correct what is at home    | `id`, `quantity?`, `level?`, `place?`, `expiryDate?`, `staple?`, `minAmount?`                                                                  |
+| `waste_fridge_item`     | thrown away                | `id`                                                                                                                                           |
+| `get_kitchen_suggestions` | out or running low         | -                                                                                                                                              |
+| `get_cook_ideas`        | what to cook from home     | -                                                                                                                                              |
+| `mark_recipe_cooked`    | cooked ahead               | `recipeId`, `servings?`                                                                                                                        |
+| `get_week_shopping_list` | what to buy for the week   | `from?`, `days?`                                                                                                                               |
+| `undo_kitchen_use`      | give it back               | `mealIds?` or `groupId?`                                                                                                                       |
+| `match_kitchen_product` | which item it was          | `foodName`, `itemId`, `mealId?`                                                                                                                |
+| `set_kitchen_auto_deduct` | automatic updates on/off   | `autoDeduct`                                                                                                                                   |
 
 ## Guardrails
 

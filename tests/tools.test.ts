@@ -83,7 +83,7 @@ function wire(
 describe("tool and starter prompt metadata", () => {
   it("gives all tools a title and explicit behavior annotations", () => {
     wire();
-    expect(definitions.size).toBe(92);
+    expect(definitions.size).toBe(101);
     for (const [name, definition] of definitions) {
       expect(definition.title?.trim(), name).toBeTruthy();
       expect(definition.annotations, name).toBeDefined();
@@ -259,6 +259,8 @@ describe("meal writes", () => {
     });
     expect(calls[0].method).toBe("POST");
     expect(calls[0].body.clientRequestId).toBe("req-1");
+    // Logged food leaves the home kitchen unless said otherwise.
+    expect(calls[0].body.useKitchen).toBe(true);
     expect(out.content[0].text).toContain("Skyr");
   });
 
@@ -1290,8 +1292,16 @@ describe("fridge and shopping list", () => {
     wire();
     stubFetch({ "/shopping-list/items/i1": { id: "i1", isCompleted: true } });
     const out = await handlers.get("update_shopping_item")!({ id: "i1", isCompleted: true });
-    expect(calls[0].method).toBe("PUT");
+    // Ticking is a purchase: it also puts the item in the kitchen.
+    expect(calls.map((c) => c.method)).toEqual(["POST"]);
     expect(out.content[0].text).toContain('"completed":true');
+  });
+
+  it("undo_kitchen_use gives back every meal", async () => {
+    wire();
+    stubFetch({ "/kitchen/entries/m1": {}, "/kitchen/entries/m2": {} });
+    await handlers.get("undo_kitchen_use")!({ mealIds: ["m1", "m2"] });
+    expect(calls.map((c) => c.method)).toEqual(["DELETE", "DELETE"]);
   });
 });
 

@@ -33,12 +33,18 @@ const MacroShape = {
   fat: z.number().min(0).max(500),
 };
 
+const UseKitchen = z
+  .boolean()
+  .optional()
+  .describe("Default true. false when the food did not come from their kitchen: eaten out, at a friend's, shared");
+
 export const AddMealInput = z.object({
   mealType: MealType,
   ...MacroShape,
   servingSize: z.string().max(120).optional(),
   date: WhenLogged,
   clientRequestId: z.string().min(1).max(128).optional(),
+  useKitchen: UseKitchen,
 });
 
 export const UpdateMealInput = z
@@ -291,6 +297,7 @@ export const LogMealSetInput = z.object({
     .optional()
     .describe("Only for this time; the saved set stays as it is"),
   clientRequestId: z.string().min(1).max(64).optional(),
+  useKitchen: UseKitchen,
 });
 
 export const CreateMealSetInput = z.object({
@@ -504,7 +511,15 @@ export const ForecastInput = z.object({
 // Fridge + shopping list
 // ---------------------------------------------------------------------------
 
+const StockFields = {
+  place: z.enum(["fridge", "pantry", "freezer"]).optional(),
+  level: z.enum(["plenty", "low", "out"]).nullable().optional().describe("For things nobody counts: oil, flour"),
+  staple: z.boolean().optional().describe("Always worth having at home"),
+  minAmount: z.number().min(0).max(100000).nullable().optional().describe("Running low below this, in the item's unit"),
+};
+
 export const AddFridgeItemInput = z.object({
+  ...StockFields,
   name: z.string().min(1).max(120),
   quantity: z.string().min(1).max(60),
   category: z.string().min(1).max(40),
@@ -514,6 +529,43 @@ export const AddFridgeItemInput = z.object({
   carbs: z.number().min(0).max(500).optional(),
   fat: z.number().min(0).max(500).optional(),
 });
+
+export const UpdateFridgeItemInput = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1).max(120).optional(),
+  quantity: z.string().min(1).max(60).optional().describe('For example "6", "500 g", "1 l"'),
+  category: z.string().min(1).max(40).optional(),
+  expiryDate: IsoDateOptional,
+  ...StockFields,
+});
+
+export const UndoKitchenInput = z
+  .object({
+    mealIds: z.array(z.string().min(1)).min(1).max(50).optional().describe("Ids of the logged meals"),
+    groupId: z.string().min(1).optional().describe("From mark_recipe_cooked or waste_fridge_item"),
+  })
+  .refine((v) => v.mealIds !== undefined || v.groupId !== undefined, "Provide mealIds or groupId");
+
+export const MatchKitchenInput = z.object({
+  foodName: z.string().min(1).max(200),
+  productBarcode: z.string().max(64).optional(),
+  itemId: z.string().min(1).max(64).nullable().describe("The kitchen item it comes from; null = never take it"),
+  mealId: z.string().max(64).optional().describe("The meal to take it for now"),
+});
+
+export const CookedInput = z.object({
+  recipeId: z.string().min(1).max(64),
+  servings: z.number().positive().max(100).optional().describe("Servings cooked; default the recipe's"),
+  portionWord: z.string().max(20).optional().describe('The word for servings in the user\'s language, e.g. "portions"'),
+});
+
+export const WeekListInput = z.object({
+  from: IsoDateOptional,
+  days: z.number().int().min(1).max(14).optional().describe("Default 7"),
+  pieceWord: z.string().max(12).optional().describe('The word for pieces in the user\'s language, e.g. "pcs"'),
+});
+
+export const AutoDeductInput = z.object({ autoDeduct: z.boolean() });
 
 export const DeleteFridgeItemInput = z.object({
   id: z.string().min(1),

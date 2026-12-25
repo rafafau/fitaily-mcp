@@ -43,7 +43,9 @@ description: Use when the user asks what they ate today, wants to log or fix a m
    a standard-nutrition estimate per portion, state the assumption (e.g. “1 egg ≈ 70 kcal”),
    and label the result as an estimate. A labeled estimate may be used for the entry; an
    invented catalog id or an unlabeled number may not.
-6. Call `add_meal`. Generate one `clientRequestId` (UUID) per user request and reuse the
+6. Call `add_meal` (`useKitchen: false` when it was not their food: eaten out, shared). If the
+   answer has `kitchen`, say what left the home kitchen and offer `undo_kitchen_use`.
+   Generate one `clientRequestId` (UUID) per user request and reuse the
    same value on retries so a retry cannot duplicate the meal.
 7. Report the created entry, flag any estimated values, and show the updated remaining
    budget.

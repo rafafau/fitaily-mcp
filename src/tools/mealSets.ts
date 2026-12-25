@@ -4,7 +4,7 @@ import type { z } from "zod";
 import { createRegisterTool } from "./define-tool.js";
 import { trimMeal, type MealEntry } from "./nutrition.js";
 import { fitailyGet, fitailySend, FitailyApiError } from "../api/fitaily-client.js";
-import { listOf } from "../api/types.js";
+import { listOf, type KitchenResult } from "../api/types.js";
 import type { McpAuth } from "../auth/verify.js";
 import {
   CreateMealRoutineInput,
@@ -36,6 +36,7 @@ interface MealRoutine {
 }
 
 interface LoggedEntries {
+  kitchen?: KitchenResult;
   entries?: MealEntry[];
 }
 
@@ -94,7 +95,7 @@ export function registerMealSetTools(server: McpServer, auth: McpAuth, accessTok
     {
       title: "Log a meal set",
       description:
-        'WRITE: add a saved set to the diary, one entry per product. Take setId and item ids from get_meal_sets. Use changes for a one-off difference ("scrambled eggs with 4 eggs" sets the egg amount to 4; "without butter" skips it). An explicit request to log it is consent. clientRequestId: generate once per user request and reuse it if you retry, so a retry never duplicates the set.',
+        'WRITE: add a saved set to the diary, one entry per product. Take setId and item ids from get_meal_sets. Use changes for a one-off difference ("scrambled eggs with 4 eggs" sets the egg amount to 4; "without butter" skips it). An explicit request to log it is consent. It also takes the products from the home kitchen: if the result has kitchen.used, say what left and offer undo_kitchen_use; if kitchen.ask, ask which candidate it was and call match_kitchen_product. clientRequestId: generate once per user request and reuse it if you retry, so a retry never duplicates the set.',
       inputSchema: LogMealSetInput,
       scope: "nutrition:write",
       access: "write",
@@ -106,8 +107,9 @@ export function registerMealSetTools(server: McpServer, auth: McpAuth, accessTok
         date: atNoon(input.date),
         changes: input.changes?.map(({ itemId, amount, skip }) => ({ id: itemId, amount, skip })),
         clientRequestId: input.clientRequestId || randomUUID(),
+        useKitchen: input.useKitchen ?? true,
       });
-      return jsonResult({ meals: (res.entries ?? []).map(trimMeal) });
+      return jsonResult({ meals: (res.entries ?? []).map(trimMeal), kitchen: res.kitchen });
     },
   );
 
@@ -180,9 +182,16 @@ export function registerMealSetTools(server: McpServer, auth: McpAuth, accessTok
         skipDate: addToday ? undefined : today(),
       });
       const added = addToday
-        ? await fitailySend<LoggedEntries>(accessToken, "POST", "/meal-routines/apply", { date: today() })
+        ? await fitailySend<LoggedEntries>(accessToken, "POST", "/meal-routines/apply", {
+            date: today(),
+            useKitchen: true,
+          })
         : undefined;
-      return jsonResult({ routine: trimRoutine(routine), added_today: (added?.entries ?? []).map(trimMeal) });
+      return jsonResult({
+        routine: trimRoutine(routine),
+        added_today: (added?.entries ?? []).map(trimMeal),
+        kitchen: added?.kitchen,
+      });
     },
   );
 

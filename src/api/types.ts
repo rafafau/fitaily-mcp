@@ -303,6 +303,20 @@ export interface FridgeItem {
   protein?: number | null;
   carbs?: number | null;
   fat?: number | null;
+  /** How much is left of a staple that has no exact amount. */
+  level?: string | null;
+  place?: string | null;
+  staple?: boolean;
+  minAmount?: number | null;
+  /** Set for a dish cooked ahead: its servings are what is left. */
+  recipeId?: string | null;
+  needsCheck?: boolean;
+}
+
+/** What logging food took from the kitchen, and what it could not tell apart. */
+export interface KitchenResult {
+  used?: unknown[];
+  ask?: unknown[];
 }
 
 export interface ShoppingItem {

@@ -1,6 +1,6 @@
 # Tool reference
 
-All 92 tools exposed by Fitaily MCP, grouped the same way as the source in
+All 101 tools exposed by Fitaily MCP, grouped the same way as the source in
 `src/tools/`. The table is the single source of truth for tool names: the
 `docs/tools.md` test fails when a tool is added or renamed without updating
 this file.
@@ -175,14 +175,25 @@ covers private dashboard access.
 
 ## Fridge & shopping list
 
+Logging food (`add_meal`, `log_meal_set`, routines) also takes it from the home kitchen; `useKitchen: false` skips that.
+
 | Tool | What it does | Scope | Kind |
 |---|---|---|---|
-| `get_fridge` | Everything in the user's fridge: name, quantity, category, expiry date and (when known) per-unit macros. Use it before suggesting meals from what they already own. | `nutrition:read` | read |
+| `get_fridge` | Everything at home (fridge, pantry, freezer) with quantities, expiry dates and running-low marks. | `nutrition:read` | read |
 | `add_fridge_item` | WRITE: add an item to the fridge. Confirm with the user first. Category is a short label such as dairy, produce, meat, pantry. | `nutrition:write` | write |
 | `delete_fridge_item` | WRITE: remove an item from the fridge by id. Confirm with the user first. | `nutrition:write` | destructive |
 | `get_shopping_list` | The current shopping list with item names, quantities, categories and completion state. | `nutrition:read` | read |
 | `add_shopping_item` | WRITE: add one item to the shopping list (creates the list when missing). Confirm with the user first. | `nutrition:write` | write |
-| `update_shopping_item` | WRITE: tick an item off (isCompleted=true) or edit its name/quantity. Confirm with the user first. | `nutrition:write` | write |
+| `update_shopping_item` | WRITE: tick an item off (which also puts it in the home kitchen) or edit its name/quantity. | `nutrition:write` | destructive |
+| `update_fridge_item` | WRITE: correct what is at home: quantity, almost out or none left, place, expiry date, staple. | `nutrition:write` | destructive |
+| `waste_fridge_item` | WRITE: record that an item was thrown away; it counts in the waste summary. | `nutrition:write` | destructive |
+| `get_kitchen_suggestions` | Staples that are out or running low, and how much food was thrown away in the last 30 days. | `nutrition:read` | read |
+| `get_cook_ideas` | The user's recipes that use what is at home, what expires soon first. | `nutrition:read` | read |
+| `mark_recipe_cooked` | WRITE: a recipe cooked for several meals; the dish appears at home with its servings. | `nutrition:write` | write |
+| `get_week_shopping_list` | What the diet plan and routines need for the coming days and is not at home. Adds nothing. | `nutrition:read` | read |
+| `undo_kitchen_use` | WRITE: give back what logged meals took from the kitchen, or reverse cooking or throwing away. | `nutrition:write` | destructive |
+| `match_kitchen_product` | WRITE: remember which kitchen item a food comes from. | `nutrition:write` | write |
+| `set_kitchen_auto_deduct` | WRITE: turn taking logged food out of the kitchen on or off. | `nutrition:write` | destructive |
 
 ## Analytics
 
