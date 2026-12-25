@@ -123,7 +123,7 @@ export interface Measurement {
 
 export interface TrendPoint {
   date?: string;
-  weight?: number | null;
+  value?: number | null;
 }
 
 export interface Goal {

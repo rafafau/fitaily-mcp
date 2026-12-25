@@ -1116,6 +1116,19 @@ describe("period stats", () => {
     expect(calls.find((c) => c.url.includes("/stats/metric-trend"))!.url).toContain("category=measurement");
   });
 
+  it("weight trends keep their values in imperial units and in the summary", async () => {
+    wire();
+    stubFetch({
+      "/auth/me": { data: { units: "imperial" } },
+      "/stats/metric-trend": { data: { unit: "kg", points: [{ date: "2026-10-19", value: 80 }] } },
+    });
+    const trend = await handlers.get("get_metric_trend")!({ category: "measurement", metric: "weight" });
+    expect(trend.content[0].text).toContain('"value":176.4');
+    const summary = await handlers.get("get_progress_summary")!({});
+    expect(summary.content[0].text).toContain('"weight_kg":[{"date":"2026-10-19","weight":80}]');
+    expect(summary.content[0].text).toContain('"weight_lbs":[{"date":"2026-10-19","weight":176.4}]');
+  });
+
   it("get_metric_trend with metricId uses the analytics series", async () => {
     wire();
     stubFetch({

@@ -256,7 +256,7 @@ export function registerStatsTools(server: McpServer, auth: McpAuth, accessToken
         unit: imperial && isWeightTrend ? "lbs" : (trend?.unit ?? null),
         points:
           imperial && isWeightTrend
-            ? points.map((p) => ({ date: p.date, weight: convertWeight(p.weight, true) }))
+            ? points.map((p) => ({ date: p.date, value: convertWeight(p.value, true) }))
             : points,
         delta: imperial && isWeightTrend ? convertWeight(round(trend?.delta, 1), true) : round(trend?.delta, 1),
         startValue:

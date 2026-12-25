@@ -2,7 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { createRegisterTool } from "./define-tool.js";
 import { z } from "zod";
 import { fitailyGet, fitailySend } from "../api/fitaily-client.js";
-import { listOf, type CreatedEntity, type Goal, type Measurement, type TrendPoint } from "../api/types.js";
+import { listOf, type CreatedEntity, type Goal, type Measurement, type MetricTrend } from "../api/types.js";
 import type { McpAuth } from "../auth/verify.js";
 import {
   ProgressSummaryInput,
@@ -12,7 +12,7 @@ import {
   UpdateGoalInput,
   EmptyInput,
 } from "../schemas/common.js";
-import { rangeParams, resolvePeriod } from "../utils/dates.js";
+import { endOfDay, rangeParams, resolvePeriod } from "../utils/dates.js";
 import { jsonResult } from "../utils/result.js";
 import { convertWeight, getUserUnits, isImperial } from "../utils/units.js";
 
@@ -30,29 +30,24 @@ export function registerProgressTools(server: McpServer, auth: McpAuth, accessTo
     async (input: z.infer<typeof ProgressSummaryInput>) => {
       const { from, to } = resolvePeriod(input.from, input.to);
       const unitsPromise = getUserUnits(accessToken);
-      const [trends, latest] = await Promise.all([
-        fitailyGet<{ trends?: TrendPoint[] }>(accessToken, "/measurements/trends", {
+      const [trend, latest] = await Promise.all([
+        fitailyGet<MetricTrend>(accessToken, "/stats/metric-trend", {
+          category: "measurement",
+          metric: "weight",
           startDate: from,
-          endDate: to,
-        }).catch(() => ({
-          trends: [],
-        })),
+          endDate: endOfDay(to),
+        }),
         fitailyGet<Measurement | null>(accessToken, "/measurements/latest").catch(() => null),
       ]);
       const units = await unitsPromise;
       const imperial = isImperial(units);
+      const points = (trend?.points ?? []).filter((p) => p.value != null);
       return jsonResult({
         from,
         to,
         units,
-        weight_kg: (trends.trends ?? [])
-          .map((p) => ({ date: p.date, weight: p.weight }))
-          .filter((p) => p.weight != null),
-        weight_lbs: imperial
-          ? (trends.trends ?? [])
-              .map((p) => ({ date: p.date, weight: convertWeight(p.weight, true) }))
-              .filter((p) => p.weight != null)
-          : null,
+        weight_kg: points.map((p) => ({ date: p.date, weight: p.value })),
+        weight_lbs: imperial ? points.map((p) => ({ date: p.date, weight: convertWeight(p.value, true) })) : null,
         latest_weight_kg: latest?.weight ?? null,
         latest_weight_lbs: imperial ? convertWeight(latest?.weight ?? null, true) : null,
         latest_date: latest?.date ?? null,
