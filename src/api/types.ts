@@ -200,16 +200,23 @@ export interface MealSuggestions {
 }
 
 export interface NutritionStats {
-  totals?: unknown;
-  averagePerDay?: unknown;
+  totals?: Record<string, number>;
   byMealType?: unknown;
   entryCount?: number | null;
 }
 
+export interface ActivityTotals {
+  /** Seconds. */
+  duration?: number;
+  caloriesBurned?: number;
+  /** Kilometres. */
+  distance?: number;
+  count?: number;
+}
+
 export interface ActivityStats {
-  totals?: unknown;
-  byType?: unknown;
-  averagePerDay?: unknown;
+  totals?: ActivityTotals;
+  byType?: Record<string, ActivityTotals>;
 }
 
 export interface MeasurementStats {

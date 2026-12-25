@@ -13,6 +13,11 @@ export function endOfDay(day: string): string {
   return `${day}T23:59:59.999Z`;
 }
 
+/** Days in an inclusive yyyy-MM-dd range. */
+export function dayCount(from: string, to: string): number {
+  return Math.max(1, Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1);
+}
+
 /** yyyy-MM-dd plus N days (for half-open backend ranges). */
 export function addDays(day: string, n: number): string {
   const d = new Date(day + "T00:00:00Z");

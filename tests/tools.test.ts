@@ -993,8 +993,10 @@ describe("period stats", () => {
     });
     const out = await handlers.get("get_nutrition_stats")!({ from: "2026-10-01", to: "2026-10-10" });
     expect(calls[0].url).toContain("startDate=2026-10-01");
-    expect(calls[0].url).toContain("endDate=2026-10-10");
-    expect(out.content[0].text).toContain("2000");
+    // To the end of the last day, so meals logged on it are counted.
+    expect(calls[0].url).toContain("endDate=2026-10-10T23%3A59%3A59.999Z");
+    // Averaged over the ten asked days, not taken from the API.
+    expect(out.content[0].text).toContain('"average_per_day":{"calories":1400}');
   });
 
   it("get_activity_stats trims by type", async () => {
@@ -1005,8 +1007,11 @@ describe("period stats", () => {
         byType: { running: { count: 2 } },
       },
     });
-    const out = await handlers.get("get_activity_stats")!({});
-    expect(out.content[0].text).toContain("by_type");
+    const out = await handlers.get("get_activity_stats")!({ from: "2026-10-01", to: "2026-10-02" });
+    const text = out.content[0].text;
+    expect(text).toContain('"by_type":{"running":{"duration_min":0');
+    expect(text).toContain('"totals":{"duration_min":60,"calories_burned":500,"distance_km":10}');
+    expect(text).toContain('"average_per_day":{"duration_min":30,"calories_burned":250,"distance_km":5}');
   });
 
   it("get_measurement_stats maps body metrics", async () => {

@@ -5,6 +5,7 @@ import { fitailyGet, fitailySend } from "../api/fitaily-client.js";
 import {
   listOf,
   type ActivityStats,
+  type ActivityTotals,
   type Forecast,
   type Goal,
   type GoalProgress,
@@ -23,7 +24,7 @@ import {
   ForecastInput,
   EmptyInput,
 } from "../schemas/common.js";
-import { endOfDay, resolvePeriod } from "../utils/dates.js";
+import { dayCount, endOfDay, resolvePeriod } from "../utils/dates.js";
 import { jsonResult } from "../utils/result.js";
 import { round } from "../utils/numbers.js";
 import { convertWeight, convertWeightStats, getUserUnits, isImperial } from "../utils/units.js";
@@ -32,6 +33,22 @@ import { convertWeight, convertWeightStats, getUserUnits, isImperial } from "../
  * Period aggregates (nutrition / activity / measurements).
  * Separate from the raw history tools: these answer "how did the week go".
  */
+/** Averaged here: the API counts a range that ends at 23:59 as one day more. */
+function perDay(totals: object | undefined, days: number): Record<string, number> | null {
+  if (!totals) return null;
+  return Object.fromEntries(Object.entries(totals).map(([k, v]) => [k, round(Number(v) / days, 1) ?? 0]));
+}
+
+/** The API sums durations in seconds. */
+function inMinutes({ duration, caloriesBurned, distance, count }: ActivityTotals) {
+  return {
+    duration_min: Math.round((duration ?? 0) / 60),
+    calories_burned: caloriesBurned ?? 0,
+    distance_km: distance ?? 0,
+    ...(count === undefined ? {} : { count }),
+  };
+}
+
 export function registerStatsTools(server: McpServer, auth: McpAuth, accessToken: string): void {
   const registerTool = createRegisterTool(server, { auth, accessToken });
   registerTool(
@@ -39,7 +56,7 @@ export function registerStatsTools(server: McpServer, auth: McpAuth, accessToken
     {
       title: "Nutrition statistics",
       description:
-        "Nutrition aggregates over a period: totals, daily averages, entries per meal type and how many days hit the calorie goal. Defaults to the last 30 days.",
+        "Nutrition aggregates over a period: totals, daily averages and entries per meal type. Defaults to the last 30 days.",
       inputSchema: NutritionStatsInput,
       scope: "nutrition:read",
       access: "read",
@@ -54,7 +71,7 @@ export function registerStatsTools(server: McpServer, auth: McpAuth, accessToken
         from,
         to,
         totals: stats?.totals ?? null,
-        average_per_day: stats?.averagePerDay ?? null,
+        average_per_day: perDay(stats?.totals, dayCount(from, to)),
         by_meal_type: stats?.byMealType ?? null,
         entry_count: stats?.entryCount ?? null,
       });
@@ -66,7 +83,7 @@ export function registerStatsTools(server: McpServer, auth: McpAuth, accessToken
     {
       title: "Activity statistics",
       description:
-        "Activity aggregates over a period: total duration, calories burned, distance and a per-type breakdown. Defaults to the last 30 days.",
+        "Activity aggregates over a period: duration in minutes, calories burned, distance in km, daily averages and a per-type breakdown. Defaults to the last 30 days.",
       inputSchema: ActivityStatsInput,
       scope: "training:read",
       access: "read",
@@ -80,9 +97,11 @@ export function registerStatsTools(server: McpServer, auth: McpAuth, accessToken
       return jsonResult({
         from,
         to,
-        totals: stats?.totals ?? null,
-        by_type: stats?.byType ?? null,
-        average_per_day: stats?.averagePerDay ?? null,
+        totals: stats?.totals ? inMinutes(stats.totals) : null,
+        by_type: stats?.byType
+          ? Object.fromEntries(Object.entries(stats.byType).map(([type, t]) => [type, inMinutes(t)]))
+          : null,
+        average_per_day: stats?.totals ? perDay(inMinutes(stats.totals), dayCount(from, to)) : null,
       });
     },
   );
