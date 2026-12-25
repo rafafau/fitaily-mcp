@@ -74,7 +74,11 @@ export function registerTrainingTools(server: McpServer, auth: McpAuth, accessTo
         fitailyGet<unknown>(accessToken, "/workouts", {}).catch(() => []),
       ]);
       const activityList = listOf<Activity>(activities, "entries", "activities");
-      const workoutList = listOf<Workout>(workouts, "workouts", "sessions");
+      // GET /workouts has no date filter, so the range is applied here.
+      const workoutList = listOf<Workout>(workouts, "workouts", "sessions").filter((w) => {
+        const day = (w.date || w.startTime || "").slice(0, 10);
+        return (!input.from || day >= input.from) && (!input.to || day <= input.to);
+      });
       return jsonResult({
         activities: activityList.slice(0, input.limit ?? 10).map((a) => ({
           id: a.id,

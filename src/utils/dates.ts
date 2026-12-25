@@ -8,6 +8,11 @@ export function daysAgo(days: number): string {
   return new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
 }
 
+/** The backend reads a bare end date as midnight, which would leave that day out. */
+export function endOfDay(day: string): string {
+  return `${day}T23:59:59.999Z`;
+}
+
 /** yyyy-MM-dd plus N days (for half-open backend ranges). */
 export function addDays(day: string, n: number): string {
   const d = new Date(day + "T00:00:00Z");
@@ -22,7 +27,7 @@ export function rangeParams(
 ): Record<string, string | number | undefined> {
   const params: Record<string, string | number | undefined> = {};
   if (from) params.startDate = from;
-  if (to) params.endDate = to;
+  if (to) params.endDate = endOfDay(to);
   return params;
 }
 

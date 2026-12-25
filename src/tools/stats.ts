@@ -23,7 +23,7 @@ import {
   ForecastInput,
   EmptyInput,
 } from "../schemas/common.js";
-import { resolvePeriod } from "../utils/dates.js";
+import { endOfDay, resolvePeriod } from "../utils/dates.js";
 import { jsonResult } from "../utils/result.js";
 import { round } from "../utils/numbers.js";
 import { convertWeight, convertWeightStats, getUserUnits, isImperial } from "../utils/units.js";
@@ -48,7 +48,7 @@ export function registerStatsTools(server: McpServer, auth: McpAuth, accessToken
       const { from, to } = resolvePeriod(input.from, input.to);
       const stats = await fitailyGet<NutritionStats>(accessToken, "/nutrition/stats", {
         startDate: from,
-        endDate: to,
+        endDate: endOfDay(to),
       });
       return jsonResult({
         from,
@@ -75,7 +75,7 @@ export function registerStatsTools(server: McpServer, auth: McpAuth, accessToken
       const { from, to } = resolvePeriod(input.from, input.to);
       const stats = await fitailyGet<ActivityStats>(accessToken, "/activity/stats", {
         startDate: from,
-        endDate: to,
+        endDate: endOfDay(to),
       });
       return jsonResult({
         from,
@@ -102,7 +102,7 @@ export function registerStatsTools(server: McpServer, auth: McpAuth, accessToken
       const unitsPromise = getUserUnits(accessToken);
       const stats = await fitailyGet<MeasurementStats>(accessToken, "/measurements/stats", {
         startDate: from,
-        endDate: to,
+        endDate: endOfDay(to),
       });
       const units = await unitsPromise;
       const imperial = isImperial(units);
@@ -196,7 +196,7 @@ export function registerStatsTools(server: McpServer, auth: McpAuth, accessToken
         "/stats/nutrition-history",
         {
           startDate: input.from,
-          endDate: input.to,
+          endDate: input.to && endOfDay(input.to),
           mealType: input.mealType,
         },
       );
@@ -243,7 +243,7 @@ export function registerStatsTools(server: McpServer, auth: McpAuth, accessToken
         category: input.category ?? "measurement",
         metric: input.metric,
         startDate: from,
-        endDate: to,
+        endDate: endOfDay(to),
       });
       const units = await unitsPromise;
       const imperial = isImperial(units);
