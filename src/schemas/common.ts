@@ -5,6 +5,10 @@ export const IsoDate = z.iso.date({ message: "Use yyyy-MM-dd" });
 /** Optional yyyy-MM-dd calendar date. */
 export const IsoDateOptional = IsoDate.optional();
 
+/** When something happened: a calendar day, or a date and time with or without an offset. */
+const DateOrDateTime = z.union([z.iso.datetime({ offset: true }), z.iso.date()]);
+const WhenLogged = DateOrDateTime.optional().describe("yyyy-MM-dd or an ISO date and time. Defaults to now.");
+
 /** Input for tools that take no arguments. */
 export const EmptyInput = z.object({});
 
@@ -33,7 +37,7 @@ export const AddMealInput = z.object({
   mealType: MealType,
   ...MacroShape,
   servingSize: z.string().max(120).optional(),
-  date: z.iso.datetime().optional(),
+  date: WhenLogged,
   clientRequestId: z.string().min(1).max(128).optional(),
 });
 
@@ -128,7 +132,7 @@ export const WaterHistoryInput = z.object({
 
 export const LogWaterInput = z.object({
   amountMl: z.number().int().min(10).max(3000),
-  date: z.iso.datetime().optional(),
+  date: WhenLogged,
   localDate: z.iso
     .date()
     .describe(
@@ -153,7 +157,7 @@ export const LogActivityInput = z.object({
   durationMin: z.number().int().min(1).max(1440),
   distanceKm: z.number().min(0).max(500).optional(),
   caloriesBurned: z.number().min(0).max(10000).optional(),
-  date: z.iso.datetime().optional(),
+  date: WhenLogged,
 });
 
 export const ProgressSummaryInput = z.object({
@@ -185,12 +189,9 @@ const SegmentsInput = z
   .optional();
 
 export const AddMeasurementInput = z.object({
-  date: z
-    .union([z.iso.datetime({ offset: true }), z.iso.date()])
-    .optional()
-    .describe(
-      "When it was measured. From a report use the printed test date and time with the user's UTC offset, e.g. 2026-03-02T07:40:00+01:00. Date only if no time is known. Defaults to now.",
-    ),
+  date: DateOrDateTime.optional().describe(
+    "When it was measured. From a report use the printed test date and time with the user's UTC offset, e.g. 2026-03-02T07:40:00+01:00. Date only if no time is known. Defaults to now.",
+  ),
   unit: z.enum(["kg", "lbs"]).optional().describe("Unit of every mass below, percentages not affected. Default kg."),
   weight: z.number().min(0).max(500).optional(),
   bodyFat: z.number().min(0).max(100).optional().describe("Percent body fat (PBF)."),

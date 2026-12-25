@@ -5,7 +5,7 @@ import { z } from "zod";
 import { listOf, type CreatedEntity, type WaterDay } from "../api/types.js";
 import type { McpAuth } from "../auth/verify.js";
 import { WaterHistoryInput, LogWaterInput, DeleteWaterInput } from "../schemas/common.js";
-import { addDays, today } from "../utils/dates.js";
+import { addDays, atNoon, today } from "../utils/dates.js";
 import { jsonResult } from "../utils/result.js";
 
 export function registerWaterTools(server: McpServer, auth: McpAuth, accessToken: string): void {
@@ -52,8 +52,9 @@ export function registerWaterTools(server: McpServer, auth: McpAuth, accessToken
     async (input: z.infer<typeof LogWaterInput>) => {
       const created = await fitailySend<CreatedEntity>(accessToken, "POST", "/water/log", {
         amount: input.amountMl,
-        timestamp: input.date,
-        date: input.localDate,
+        timestamp: atNoon(input.date),
+        // The day as the user wrote it, so an offset around midnight cannot move the drink.
+        date: input.localDate ?? input.date?.slice(0, 10),
       });
       return jsonResult({ id: created.id ?? null, amount_ml: input.amountMl });
     },

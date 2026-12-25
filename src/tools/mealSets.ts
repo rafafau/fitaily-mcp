@@ -15,7 +15,7 @@ import {
   UpdateMealRoutineInput,
   UpdateMealSetInput,
 } from "../schemas/common.js";
-import { today } from "../utils/dates.js";
+import { atNoon, today } from "../utils/dates.js";
 import { jsonResult } from "../utils/result.js";
 
 interface MealSet {
@@ -89,8 +89,7 @@ export function registerMealSetTools(server: McpServer, auth: McpAuth, accessTok
     async (input: z.infer<typeof LogMealSetInput>) => {
       const res = await fitailySend<LoggedEntries>(accessToken, "POST", `/meal-sets/${input.setId}/log`, {
         mealType: input.mealType,
-        // Noon keeps the calendar day in every time zone the backend may read it in.
-        date: input.date ? `${input.date}T12:00:00.000Z` : undefined,
+        date: atNoon(input.date),
         changes: input.changes?.map(({ itemId, amount, skip }) => ({ id: itemId, amount, skip })),
         clientRequestId: input.clientRequestId || randomUUID(),
       });

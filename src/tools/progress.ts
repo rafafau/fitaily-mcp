@@ -12,7 +12,7 @@ import {
   UpdateGoalInput,
   EmptyInput,
 } from "../schemas/common.js";
-import { endOfDay, rangeParams, resolvePeriod } from "../utils/dates.js";
+import { atNoon, endOfDay, rangeParams, resolvePeriod } from "../utils/dates.js";
 import { jsonResult } from "../utils/result.js";
 import { convertWeight, getUserUnits, isImperial } from "../utils/units.js";
 
@@ -122,8 +122,7 @@ export function registerProgressTools(server: McpServer, auth: McpAuth, accessTo
       access: "write",
     },
     async (input: z.infer<typeof AddMeasurementInput>) => {
-      // A bare date becomes noon UTC, so it stays that day in any time zone.
-      const date = input.date?.length === 10 ? `${input.date}T12:00:00Z` : input.date;
+      const date = atNoon(input.date);
       const created = await fitailySend<CreatedEntity>(accessToken, "POST", "/measurements", {
         ...input,
         date,

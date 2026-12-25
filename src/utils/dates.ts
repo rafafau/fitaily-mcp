@@ -8,6 +8,11 @@ export function daysAgo(days: number): string {
   return new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
 }
 
+/** A bare date becomes noon UTC, so it stays that day in any time zone. */
+export function atNoon(date: string | undefined): string | undefined {
+  return date?.length === 10 ? `${date}T12:00:00Z` : date;
+}
+
 /** The backend reads a bare end date as midnight, which would leave that day out. */
 export function endOfDay(day: string): string {
   return `${day}T23:59:59.999Z`;

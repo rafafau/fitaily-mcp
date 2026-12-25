@@ -17,7 +17,7 @@ import {
   EstimateMealInput,
   EmptyInput,
 } from "../schemas/common.js";
-import { addDays, today } from "../utils/dates.js";
+import { addDays, atNoon, today } from "../utils/dates.js";
 import { jsonResult } from "../utils/result.js";
 
 interface DaySummary {
@@ -283,7 +283,7 @@ export function registerNutritionTools(server: McpServer, auth: McpAuth, accessT
         carbs: input.carbs,
         fat: input.fat,
         servingSize: input.servingSize,
-        date: input.date,
+        date: atNoon(input.date),
         clientRequestId: input.clientRequestId || randomUUID(),
       });
       return jsonResult({ meal: trimMeal(created as MealEntry) });

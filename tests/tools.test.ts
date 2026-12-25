@@ -1121,6 +1121,19 @@ describe("period stats", () => {
     expect(calls.find((c) => c.url.includes("/stats/metric-trend"))!.url).toContain("category=measurement");
   });
 
+  it("logging accepts a plain date or a time with an offset", async () => {
+    wire();
+    stubFetch({ "/water/log": { id: "w1" }, "/nutrition": { id: "m1" }, "/activity": { id: "a1" } });
+    for (const name of ["add_meal", "log_water", "log_activity"]) {
+      const schema = definitions.get(name)!.inputSchema.shape.date;
+      expect(schema.safeParse("2026-10-19").success).toBe(true);
+      expect(schema.safeParse("2026-10-19T08:30:00+02:00").success).toBe(true);
+      expect(schema.safeParse("yesterday").success).toBe(false);
+    }
+    await handlers.get("log_water")!({ amountMl: 250, date: "2026-10-19" });
+    expect(calls[0].body).toMatchObject({ timestamp: "2026-10-19T12:00:00Z", date: "2026-10-19" });
+  });
+
   it("weight trends keep their values in imperial units and in the summary", async () => {
     wire();
     stubFetch({

@@ -13,7 +13,7 @@ import {
   UpdateWorkoutPlanInput,
   DeleteWorkoutPlanInput,
 } from "../schemas/common.js";
-import { rangeParams } from "../utils/dates.js";
+import { atNoon, rangeParams } from "../utils/dates.js";
 import { jsonResult } from "../utils/result.js";
 
 interface RawPlanExercise {
@@ -155,7 +155,7 @@ export function registerTrainingTools(server: McpServer, auth: McpAuth, accessTo
         duration: input.durationMin * 60,
         distance: input.distanceKm,
         caloriesBurned: input.caloriesBurned,
-        date: input.date,
+        date: atNoon(input.date),
       });
       return jsonResult({ id: created.id ?? null, name: input.name });
     },
