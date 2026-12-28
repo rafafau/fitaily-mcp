@@ -854,6 +854,7 @@ describe("meal suggestions", () => {
           dailyRemaining: { calories: 1200, protein: 90, carbs: 120, fat: 40 },
           suggestions: [
             { source: "recipe", recipeId: "r1", recipeName: "Kurczak", projected: { calories: 480 }, matchScore: 88 },
+            { source: "habit", recipeName: "Skyr", items: [{ name: "Skyr", amount: 150, unit: "g" }] },
           ],
           offerAiFallback: false,
         },
@@ -861,6 +862,7 @@ describe("meal suggestions", () => {
     });
     const out = await handlers.get("suggest_meal")!({ mealType: "dinner", date: "2026-10-19" });
     expect(out.content[0].text).toContain("Kurczak");
+    expect(JSON.parse(out.content[0].text).suggestions[1].items).toEqual([{ name: "Skyr", amount: 150, unit: "g" }]);
     expect(calls[0].url).toContain("mealType=dinner");
   });
 });

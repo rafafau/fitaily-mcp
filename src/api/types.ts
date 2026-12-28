@@ -183,9 +183,8 @@ export interface MealSuggestion {
   source?: string | null;
   recipeId?: string | null;
   recipeName?: string | null;
-  productId?: string | null;
-  productName?: string | null;
-  gramsToUse?: number | null;
+  /** Products with their portions; absent for recipes. */
+  items?: Array<{ name: string; amount: number; unit: string }>;
   servingMultiplier?: number | null;
   comboItems?: unknown;
   projected?: unknown;
