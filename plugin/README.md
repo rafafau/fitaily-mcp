@@ -23,15 +23,20 @@ write confirmations explicit.
 
 Read-only access only looks at your data. With read-and-write access the server's tools can:
 
-- **Delete** meals, water entries, recipes, your own food products, fridge items, workout
-  plans, dashboards and saved agent notes. The assistant cannot restore a deleted item.
-- **Change and overwrite** meals, goals, calorie and macro targets, recipes, products,
-  the shopping list, workout plans, dashboards and exercise animations (the previous
-  animation cannot be restored).
-- **Publish** to other Fitaily users: a recipe saved as public or a food product shared
-  with the community is reviewed by moderators and then becomes visible to everyone,
-  and a rating of a public recipe counts toward its public score.
-- **Add** new entries such as meals, water, measurements, workouts and diet plans.
+- **Delete** meals, meal sets and meal routines, water entries, recipes, your own food
+  products, fridge items, workout plans, dashboards and saved agent notes. The assistant
+  cannot restore a deleted item.
+- **Change and overwrite** meals, meal sets and routines, goals, calorie and macro targets,
+  recipes, products, the shopping list, the fridge (including marking food as thrown away
+  and undoing what logged meals took from it), workout plans, the active diet plan,
+  dashboards, saved agent notes, the setting that takes logged food out of the fridge, and
+  exercise animations (the previous animation cannot be restored).
+- **Publish** to other Fitaily users: a recipe saved as public, a food product shared with
+  the community or an exercise submitted to the shared catalog is reviewed by moderators
+  and then becomes visible to everyone, and a rating of a public recipe counts toward its
+  public score.
+- **Add** new entries such as meals, water, measurements, workouts and diet plans,
+  including routines that add a meal to your diary automatically on chosen weekdays.
 
 Nothing here sends messages or emails, makes payments or changes who can access your
 account.
