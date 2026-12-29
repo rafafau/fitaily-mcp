@@ -2,7 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { createRegisterTool } from "./define-tool.js";
 import { z } from "zod";
 import { fitailyGet, fitailySend } from "../api/fitaily-client.js";
-import { listOf, type Activity, type CreatedEntity, type PlanSummary, type Workout } from "../api/types.js";
+import { listOf, type Activity, type CreatedEntity, type PlanSummary } from "../api/types.js";
 import type { McpAuth } from "../auth/verify.js";
 import {
   TrainingHistoryInput,
@@ -15,6 +15,7 @@ import {
 } from "../schemas/common.js";
 import { atNoon, rangeParams } from "../utils/dates.js";
 import { jsonResult } from "../utils/result.js";
+import { workoutsBetween } from "../utils/workouts.js";
 
 interface RawPlanExercise {
   exerciseId: string;
@@ -62,7 +63,8 @@ export function registerTrainingTools(server: McpServer, auth: McpAuth, accessTo
     "get_training_history",
     {
       title: "Training history",
-      description: "Recent activities and strength workouts (type, date, distance, duration). No per-second GPS.",
+      description:
+        "Recent activities and strength workouts (type, date, distance, duration, calories burned). No per-second GPS.",
       inputSchema: TrainingHistoryInput,
       scope: "training:read",
       access: "read",
@@ -74,11 +76,7 @@ export function registerTrainingTools(server: McpServer, auth: McpAuth, accessTo
         fitailyGet<unknown>(accessToken, "/workouts", {}).catch(() => []),
       ]);
       const activityList = listOf<Activity>(activities, "entries", "activities");
-      // GET /workouts has no date filter, so the range is applied here.
-      const workoutList = listOf<Workout>(workouts, "workouts", "sessions").filter((w) => {
-        const day = (w.date || w.startTime || "").slice(0, 10);
-        return (!input.from || day >= input.from) && (!input.to || day <= input.to);
-      });
+      const workoutList = workoutsBetween(workouts, input.from, input.to);
       return jsonResult({
         activities: activityList.slice(0, input.limit ?? 10).map((a) => ({
           id: a.id,
@@ -95,6 +93,8 @@ export function registerTrainingTools(server: McpServer, auth: McpAuth, accessTo
           date: w.date || w.startTime,
           name: w.name,
           status: w.status,
+          duration_min: w.duration ?? null,
+          calories: w.burnedCalories ?? null,
           exercises: (w.exercises || []).map((e) => ({
             name: e.exercise?.name || e.name,
             sets: (e.sets || [])

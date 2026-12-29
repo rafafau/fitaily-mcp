@@ -1026,12 +1026,30 @@ describe("period stats", () => {
         totals: { duration: 3600, caloriesBurned: 500, distance: 10 },
         byType: { running: { count: 2 } },
       },
+      "/workouts": [],
     });
     const out = await handlers.get("get_activity_stats")!({ from: "2026-10-01", to: "2026-10-02" });
     const text = out.content[0].text;
     expect(text).toContain('"by_type":{"running":{"duration_min":0');
     expect(text).toContain('"totals":{"duration_min":60,"calories_burned":500,"distance_km":10}');
     expect(text).toContain('"average_per_day":{"duration_min":30,"calories_burned":250,"distance_km":5}');
+  });
+
+  it("get_activity_stats adds strength workouts that are not imported activities", async () => {
+    wire();
+    stubFetch({
+      "/activity/stats": { totals: { duration: 0, caloriesBurned: 0, distance: 0 }, byType: {} },
+      "/workouts": [
+        { date: "2026-10-01T10:00:00Z", status: "COMPLETED", duration: 80, burnedCalories: 292 },
+        { date: "2026-10-02T10:00:00Z", status: "COMPLETED", duration: 30, burnedCalories: 100, activityId: "a1" },
+        { date: "2026-10-02T11:00:00Z", status: "IN_PROGRESS" },
+        { date: "2026-09-01T10:00:00Z", status: "COMPLETED", duration: 60, burnedCalories: 500 },
+      ],
+    });
+    const out = await handlers.get("get_activity_stats")!({ from: "2026-10-01", to: "2026-10-02" });
+    const text = out.content[0].text;
+    expect(text).toContain('"totals":{"duration_min":80,"calories_burned":292,"distance_km":0}');
+    expect(text).toContain('"strength_workout":{"duration_min":80,"calories_burned":292,"distance_km":0,"count":1}');
   });
 
   it("get_measurement_stats maps body metrics", async () => {

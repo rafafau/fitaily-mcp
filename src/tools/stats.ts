@@ -13,6 +13,7 @@ import {
   type MetricTrend,
   type NutritionHistoryRow,
   type NutritionStats,
+  type Workout,
 } from "../api/types.js";
 import { requireScope, type McpAuth } from "../auth/verify.js";
 import {
@@ -27,6 +28,7 @@ import {
 import { dayCount, endOfDay, resolvePeriod } from "../utils/dates.js";
 import { jsonResult } from "../utils/result.js";
 import { round } from "../utils/numbers.js";
+import { workoutsBetween } from "../utils/workouts.js";
 import { convertWeight, convertWeightStats, getUserUnits, isImperial } from "../utils/units.js";
 
 /**
@@ -46,6 +48,34 @@ function inMinutes({ duration, caloriesBurned, distance, count }: ActivityTotals
     calories_burned: caloriesBurned ?? 0,
     distance_km: distance ?? 0,
     ...(count === undefined ? {} : { count }),
+  };
+}
+
+/**
+ * `/activity/stats` leaves out strength workouts logged in Fitaily, so they are
+ * added here. A workout linked to an activity is already counted by the API.
+ */
+function withStrength(stats: ActivityStats | undefined, workouts: Workout[]) {
+  const totals = stats?.totals ? inMinutes(stats.totals) : null;
+  const byType = stats?.byType
+    ? Object.fromEntries(Object.entries(stats.byType).map(([type, t]) => [type, inMinutes(t)]))
+    : null;
+  const own = workouts.filter((w) => w.status === "COMPLETED" && !w.activityId);
+  if (!own.length) return { totals, byType };
+  const strength = {
+    duration_min: own.reduce((sum, w) => sum + (w.duration ?? 0), 0),
+    calories_burned: Math.round(own.reduce((sum, w) => sum + (w.burnedCalories ?? 0), 0)),
+    distance_km: 0,
+    count: own.length,
+  };
+  return {
+    totals: {
+      ...totals,
+      duration_min: (totals?.duration_min ?? 0) + strength.duration_min,
+      calories_burned: (totals?.calories_burned ?? 0) + strength.calories_burned,
+      distance_km: totals?.distance_km ?? 0,
+    },
+    byType: { ...byType, strength_workout: strength },
   };
 }
 
@@ -83,25 +113,24 @@ export function registerStatsTools(server: McpServer, auth: McpAuth, accessToken
     {
       title: "Activity statistics",
       description:
-        "Activity aggregates over a period: duration in minutes, calories burned, distance in km, daily averages and a per-type breakdown. Defaults to the last 30 days.",
+        "Activity and strength workout aggregates over a period: duration in minutes, calories burned, distance in km, daily averages and a per-type breakdown. Defaults to the last 30 days.",
       inputSchema: ActivityStatsInput,
       scope: "training:read",
       access: "read",
     },
     async (input: z.infer<typeof ActivityStatsInput>) => {
       const { from, to } = resolvePeriod(input.from, input.to);
-      const stats = await fitailyGet<ActivityStats>(accessToken, "/activity/stats", {
-        startDate: from,
-        endDate: endOfDay(to),
-      });
+      const [stats, workouts] = await Promise.all([
+        fitailyGet<ActivityStats>(accessToken, "/activity/stats", { startDate: from, endDate: endOfDay(to) }),
+        fitailyGet<unknown>(accessToken, "/workouts"),
+      ]);
+      const { totals, byType } = withStrength(stats, workoutsBetween(workouts, from, to));
       return jsonResult({
         from,
         to,
-        totals: stats?.totals ? inMinutes(stats.totals) : null,
-        by_type: stats?.byType
-          ? Object.fromEntries(Object.entries(stats.byType).map(([type, t]) => [type, inMinutes(t)]))
-          : null,
-        average_per_day: stats?.totals ? perDay(inMinutes(stats.totals), dayCount(from, to)) : null,
+        totals,
+        by_type: byType,
+        average_per_day: totals ? perDay(totals, dayCount(from, to)) : null,
       });
     },
   );

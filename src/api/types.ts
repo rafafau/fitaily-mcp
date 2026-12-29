@@ -58,6 +58,11 @@ export interface Workout {
   startTime?: string;
   name?: string;
   status?: string;
+  /** Minutes, unlike `Activity.duration`. */
+  duration?: number | null;
+  burnedCalories?: number | null;
+  /** Set when the same session is also imported as an activity. */
+  activityId?: string | null;
   exercises?: WorkoutExercise[];
 }
 
