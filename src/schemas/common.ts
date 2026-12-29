@@ -492,6 +492,7 @@ export const MuscleActivationInput = z.object({
 export const ForecastInput = z.object({
   metric: z.enum([
     "weight",
+    "leanMass",
     "bodyFat",
     "muscleMass",
     "waterMass",

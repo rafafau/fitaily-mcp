@@ -320,7 +320,7 @@ export function registerStatsTools(server: McpServer, auth: McpAuth, accessToken
     {
       title: "Progress forecast",
       description:
-        "TimesFM time-series forecast for one metric (weight, body fat, muscle, activity, food macros). Returns daily points with confidence bands. Needs enough history (metric-specific minimum) and is limited to 10 requests/minute; results are cached for 6h. Use it only when the user asks about the future (e.g. 'when will I reach my target weight'), not for current values.",
+        "TimesFM time-series forecast for one metric (weight, lean mass, body fat, muscle, activity, food macros). Returns daily points with confidence bands. Needs enough history (metric-specific minimum) and is limited to 60 requests/minute; results are cached for 6h. Use it only when the user asks about the future (e.g. 'when will I reach my target weight'), not for current values.",
       inputSchema: ForecastInput,
       scope: "progress:read",
       access: "read",

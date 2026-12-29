@@ -54,7 +54,7 @@ description: Use when the user asks about weight or body measurements, goal prog
    `activityDuration`, `activityCalories`, `activityDistance`, `foodCalories`,
    `foodProtein`, `foodCarbs`, `foodFat`; `predictionDays` 1–90.
 3. Explain that it is a statistical projection from the logged history, not a promise, and
-   mention the confidence band. The endpoint allows 10 requests/minute and caches for 6 h.
+   mention the confidence band. The endpoint allows 60 requests/minute and caches for 6 h.
 
 ## Tool cheat sheet
 
